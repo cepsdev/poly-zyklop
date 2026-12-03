@@ -4,6 +4,9 @@
 
 Poly, a friendly one-eyed cyclops, lives on a small Caribbean island and wants to sail from island to island. Every journey needs puzzles to be solved – and every puzzle is maths. His know-it-all parrot **Pi** explains things along the way.
 
+
+<img width="1916" height="988" alt="image" src="https://github.com/user-attachments/assets/f51624e0-ee50-405a-97a1-4bc324f828b2" />
+
 **Part 1 – Null-Insel (Zero Island): adding and subtracting integers** is playable. Islands 2 and 3 will follow.
 
 **Play online: <https://cepsdev.github.io/poly-zyklop/>**
