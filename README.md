@@ -29,7 +29,7 @@ npm test           # unit tests for the maths core
 
 ### Publishing on GitHub Pages
 
-Every push to `main` runs [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml): it installs the dependencies, runs the unit tests, builds the game and publishes `dist/` to GitHub Pages. If a test or the build fails, the live version stays unchanged. Progress is shown in the repository's **Actions** tab.
+Every push to `main` runs [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml). The `build` job installs the dependencies, runs the unit tests and builds the game, then the `deploy` job publishes `dist/` to GitHub Pages. If anything fails, the live version stays unchanged. Progress is shown in the repository's **Actions** tab. If only `deploy` fails (GitHub sometimes reports the freshly uploaded build as missing), open the run and click **Re-run failed jobs**.
 
 One-time setup in the repository: **Settings → Pages → Build and deployment → Source: GitHub Actions**.
 
