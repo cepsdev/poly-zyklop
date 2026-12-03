@@ -1,0 +1,78 @@
+import * as THREE from 'three';
+import { Poly } from '../characters/poly';
+import { Parrot } from '../characters/parrot';
+import { Turtle } from '../characters/turtle';
+
+export type PortraitId = 'poly' | 'pi' | 'tortuga' | 'polyHat';
+
+/** Renders head shots of the real 3D characters into data-URL images for the dialogue box. */
+export function renderPortraits(renderer: THREE.WebGLRenderer): Record<PortraitId, string> {
+  const S = 320;
+  const rt = new THREE.WebGLRenderTarget(S, S);
+  rt.texture.colorSpace = THREE.SRGBColorSpace;
+  const scene = new THREE.Scene();
+  scene.add(new THREE.HemisphereLight('#ffffff', '#7aa6c2', 1.7));
+  const sun = new THREE.DirectionalLight('#fff1dc', 2.6);
+  sun.position.set(2.5, 4, 5);
+  scene.add(sun);
+  const cam = new THREE.PerspectiveCamera(30, 1, 0.05, 60);
+  const buf = new Uint8Array(S * S * 4);
+  const big = document.createElement('canvas');
+  big.width = big.height = S;
+  const small = document.createElement('canvas');
+  small.width = small.height = S / 2;
+  const bctx = big.getContext('2d')!;
+  const sctx = small.getContext('2d')!;
+  const img = bctx.createImageData(S, S);
+  const prevColor = renderer.getClearColor(new THREE.Color());
+  const prevAlpha = renderer.getClearAlpha();
+  const prevTarget = renderer.getRenderTarget();
+
+  const shoot = (root: THREE.Object3D, topFrac: number, yaw: number, zoom = 1): string => {
+    scene.add(root);
+    root.rotation.y = yaw;
+    root.updateMatrixWorld(true);
+    const box = new THREE.Box3().setFromObject(root);
+    const size = box.getSize(new THREE.Vector3());
+    const h = size.y * topFrac;
+    const center = new THREE.Vector3((box.min.x + box.max.x) / 2, box.max.y - h * 0.52, (box.min.z + box.max.z) / 2);
+    const dist = ((h * 0.62) / Math.tan(THREE.MathUtils.degToRad(15))) * zoom;
+    cam.position.set(center.x + dist * 0.18, center.y + dist * 0.06, center.z + dist);
+    cam.lookAt(center);
+    renderer.setRenderTarget(rt);
+    renderer.setClearColor(0x000000, 0);
+    renderer.clear();
+    renderer.render(scene, cam);
+    renderer.readRenderTargetPixels(rt, 0, 0, S, S, buf);
+    for (let y = 0; y < S; y++) {
+      const src = (S - 1 - y) * S * 4;
+      img.data.set(buf.subarray(src, src + S * 4), y * S * 4);
+    }
+    bctx.putImageData(img, 0, 0);
+    sctx.clearRect(0, 0, S / 2, S / 2);
+    sctx.drawImage(big, 0, 0, S / 2, S / 2);
+    scene.remove(root);
+    return small.toDataURL('image/png');
+  };
+
+  const poly = new Poly();
+  poly.update(0.016, 0.3);
+  const pi = new Parrot(scene);
+  pi.update(0.016, 0.3);
+  const tortuga = new Turtle();
+  tortuga.update(0.016, 0.3);
+
+  const out: Record<PortraitId, string> = {
+    poly: shoot(poly.root, 0.52, -0.25),
+    polyHat: '',
+    pi: shoot(pi.root, 1, -0.5, 1.05),
+    tortuga: shoot(tortuga.root, 0.36, -0.2),
+  };
+  poly.setHat(true);
+  out.polyHat = shoot(poly.root, 0.56, -0.25);
+
+  renderer.setRenderTarget(prevTarget);
+  renderer.setClearColor(prevColor, prevAlpha);
+  rt.dispose();
+  return out;
+}
