@@ -97,7 +97,10 @@ Independent of `?debug`, `?seed=123` sets the random seed of a game started with
 
 ## Credits and licences
 
+Everything in this repository except the third-party parts listed below is © 2026 Tomas Prerovsky and released under the [MIT License](LICENSE). That covers the code, the story and dialogue texts, and everything generated in code: Poly, Pi, Grandpa Tortuga, the island, water, music and sound effects.
+
+Third-party parts keep their own licences:
+
 - 3D models (ships, palms, chest, barrels …): [Pirate Kit by Kenney](https://kenney.nl), CC0 – see `public/assets/kenney/License.txt`.
 - Fonts: Nunito and Pirata One (SIL Open Font License) via Fontsource.
 - Built with [three.js](https://threejs.org) (MIT), TypeScript and Vite.
-- Poly, Pi, Grandpa Tortuga, the island, water, music and sound effects are generated in code.

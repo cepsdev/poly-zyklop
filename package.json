@@ -3,6 +3,7 @@
   "private": true,
   "version": "0.1.0",
   "description": "Poly der Zyklop – ein 3D-Mathe-Abenteuer in der Karibik (Ganze Zahlen, 5. Klasse Gymnasium Bayern)",
+  "license": "MIT",
   "type": "module",
   "scripts": {
     "dev": "vite",
