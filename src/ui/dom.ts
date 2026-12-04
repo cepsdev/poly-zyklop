@@ -8,10 +8,19 @@ const bound = new WeakMap<HTMLElement, { text: Text; html: boolean }>();
 
 /**
  * Keeps formulas such as "2 − 5 = −3" from breaking across lines: non-breaking spaces around operators, and
- * word joiners in absolute values like "|−5|" (browsers may otherwise break right after a "|").
+ * word joiners in absolute values like "|−5|" and after a sign before a bracket like "−(−4)" (browsers may otherwise
+ * break right after the "|" or the sign).
+ * Long chains "a = b = c" may still break after an "=" (never before the result).
  */
 export const nbspMath = (s: string): string =>
-  s.replace(/ ([=+\u2212<>]) /g, '\u00a0$1\u00a0').replace(/\|(\u2212?\d+)\|/g, '|\u2060$1\u2060|\u2060');
+  s
+    .replace(/ ([=+\u2212<>]) /g, '\u00a0$1\u00a0')
+    .replace(/\|(\u2212?\d+)\|/g, '|\u2060$1\u2060|\u2060')
+    .replace(/([+\u2212])\(/g, '$1\u2060(')
+    .replace(/[^ \n\t]+/g, (f) => {
+      const parts = f.split('\u00a0=\u00a0');
+      return parts.length < 3 ? f : `${parts.slice(0, -1).join('\u00a0= ')}\u00a0=\u00a0${parts[parts.length - 1]}`;
+    });
 
 const render = (t: Text): string => nbspMath(typeof t === 'function' ? t() : tr(t));
 
@@ -81,4 +90,17 @@ export function numHtml(n: number, text?: string): string {
 
 export function clear(e: HTMLElement): void {
   while (e.firstChild) e.removeChild(e.firstChild);
+}
+
+/** Colours the numbers of a term like "−3 + 5" (negative red, positive blue). */
+export function termHtml(t: string): string {
+  return t
+    .split(/(\(?−?\d+\)?|\|−?\d+\|)/)
+    .map((part) => {
+      const m = /^(\(?|\|?)(−?)(\d+)(\)?|\|?)$/.exec(part);
+      if (!m) return part.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+      const n = (m[2] ? -1 : 1) * Number(m[3]);
+      return `${m[1]}${numHtml(n)}${m[4]}`;
+    })
+    .join('');
 }

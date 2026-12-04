@@ -179,7 +179,8 @@ export function makeSign(text: Loc, width = 1.8): THREE.Group {
   const g = new THREE.Group();
   const wood = mat('#8a5a30', { flatShading: true });
   const post = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.08, 1.7, 6), wood);
-  post.position.y = 0.85;
+  // behind the board, so it does not poke through the lettering
+  post.position.set(0, 0.85, -0.11);
   g.add(post);
   const board = new THREE.Mesh(new THREE.BoxGeometry(width, 0.62, 0.08), wood);
   board.position.y = 1.55;

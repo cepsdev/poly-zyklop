@@ -61,11 +61,19 @@ export function tr(text: Loc | string): string {
 export const UI = {
   title: loc('Poly, der Zyklop', 'Poly the Cyclops'),
   subtitle: loc('Abenteuer auf den Zahleninseln', 'Adventures on the Number Islands'),
-  part1: loc('Teil 1: Plus und Minus mit ganzen Zahlen', 'Part 1: Adding and subtracting integers'),
   newGame: loc('Neues Spiel', 'New game'),
   continue: loc('Weiterspielen', 'Continue'),
   loading: loc('Die Inseln tauchen auf …', 'The islands are rising …'),
   confirmNew: loc('Wirklich neu anfangen? Der Spielstand wird gelöscht.', 'Really start over? Your progress will be deleted.'),
+  chapters: loc('Kapitel wählen', 'Choose chapter'),
+  playChapter: (n: number) => loc(`Kapitel ${n} spielen`, `Play chapter ${n}`),
+  confirmChapter: (n: number) =>
+    loc(
+      `Kapitel ${n} neu beginnen? Dein bisheriger Spielstand wird dabei gelöscht.`,
+      `Start chapter ${n} from scratch? Your current progress will be deleted.`,
+    ),
+  current: loc('aktuell', 'current'),
+  done: loc('geschafft ✓', 'done ✓'),
   yes: loc('Ja', 'Yes'),
   no: loc('Nein', 'No'),
   ok: loc('OK', 'OK'),
@@ -95,7 +103,7 @@ export const UI = {
     'Walk: click/tap anywhere – or W A S D / arrow keys.\nUse/talk: click on things and characters – or press E, Space or Enter when close.\nDialogues: click, tap or Space.\nPi (the parrot) helps you any time: parrot button or the H key.\nMenu: Esc.',
   ),
   creditsText: loc(
-    'Idee & Mathe-Didaktik: für die 5. Jahrgangsstufe am bayerischen Gymnasium (LehrplanPLUS M5 1.1 / 1.2).\n3D-Modelle (Schiffe, Palmen, Truhe …): „Pirate Kit“ von Kenney (www.kenney.nl), Lizenz CC0.\nPoly, Pi, Opa Tortuga, Insel, Wasser, Musik und Geräusche werden im Programmcode erzeugt.\nTechnik: three.js, TypeScript, Vite.',
-    'Concept & maths didactics: for year 5 at Bavarian Gymnasium (LehrplanPLUS M5 1.1 / 1.2).\n3D models (ships, palms, chest …): “Pirate Kit” by Kenney (www.kenney.nl), CC0 licence.\nPoly, Pi, Grandpa Tortuga, island, water, music and sounds are generated in code.\nTech: three.js, TypeScript, Vite.',
+    'Idee & Mathe-Didaktik: für die 5. Jahrgangsstufe am bayerischen Gymnasium (LehrplanPLUS M5 1.1 / 1.2).\n3D-Modelle (Schiffe, Palmen, Truhe …): „Pirate Kit“ von Kenney (www.kenney.nl), Lizenz CC0.\nPoly, Pi, Opa Tortuga, Egon, Madame Oktavia, die Inseln, Wasser, Musik und Geräusche werden im Programmcode erzeugt.\nTechnik: three.js, TypeScript, Vite.',
+    'Concept & maths didactics: for year 5 at Bavarian Gymnasium (LehrplanPLUS M5 1.1 / 1.2).\n3D models (ships, palms, chest …): “Pirate Kit” by Kenney (www.kenney.nl), CC0 licence.\nPoly, Pi, Grandpa Tortuga, Egon, Madame Oktavia, the islands, water, music and sounds are generated in code.\nTech: three.js, TypeScript, Vite.',
   ),
 };

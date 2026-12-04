@@ -3,7 +3,8 @@ import { randomSeed } from './math/rng';
 
 const SAVE_KEY = 'poly-zyklop-save-v1';
 
-export type ItemId = 'bottle' | 'rope' | 'logs' | 'sail' | 'hat';
+export type ItemId = 'bottle' | 'rope' | 'logs' | 'sail' | 'hat' | 'cannonballs' | 'chart';
+export type IslandId = 'null' | 'riff' | 'hafen';
 
 export const ITEMS: Record<ItemId, { icon: string; name: Loc; desc: Loc }> = {
   bottle: {
@@ -15,6 +16,16 @@ export const ITEMS: Record<ItemId, { icon: string; name: Loc; desc: Loc }> = {
   logs: { icon: '🪵', name: loc('Holz', 'Logs'), desc: loc('Dicke Palmenstämme für ein Floß.', 'Thick palm logs for a raft.') },
   sail: { icon: '⛵', name: loc('Segel', 'Sail'), desc: loc('Ein altes, geflicktes Segel.', 'An old, patched sail.') },
   hat: { icon: '🎩', name: loc('Piratenhut', 'Pirate hat'), desc: loc('Ein echter Dreispitz!', 'A real tricorn hat!') },
+  cannonballs: {
+    icon: '💣',
+    name: loc('Kanonenkugeln', 'Cannonballs'),
+    desc: loc('Schwere Eisenkugeln aus Käpt’n Minusbarts Pulverkammer.', 'Heavy iron balls from Captain Minusbeard’s powder room.'),
+  },
+  chart: {
+    icon: '🗺️',
+    name: loc('Seekarte', 'Sea chart'),
+    desc: loc('Käpt’n Minusbarts Karte – der Weg zum Piratenhafen.', 'Captain Minusbeard’s chart – the way to Pirate Harbour.'),
+  },
 };
 
 export interface Stats {
@@ -27,9 +38,11 @@ export interface Stats {
 }
 
 export interface SaveData {
-  v: 1;
+  /** 1 = Part 1 only (finished saves stayed on Null-Insel), 2 = with chapters. */
+  v: 2;
   seed: number;
-  island: 'null' | 'riff' | 'hafen';
+  /** Island = chapter the player is in. */
+  island: IslandId;
   flags: Record<string, boolean>;
   items: ItemId[];
   gold: number;
@@ -41,7 +54,7 @@ export interface SaveData {
 
 function fresh(seed = randomSeed()): SaveData {
   return {
-    v: 1,
+    v: 2,
     seed,
     island: 'null',
     flags: {},
@@ -65,24 +78,39 @@ class GameState {
     }
   }
 
-  newGame(seed?: number): void {
+  /** Fresh save; `preset` may fill in earlier chapters (to start a later chapter directly). */
+  newGame(seed?: number, preset?: (d: SaveData) => void): void {
     this.data = fresh(seed);
+    preset?.(this.data);
     this.save();
     this.emit();
   }
 
-  load(): boolean {
+  /** The stored save (migrated), without loading it. */
+  peek(): SaveData | null {
     try {
       const raw = localStorage.getItem(SAVE_KEY);
-      if (!raw) return false;
-      const parsed = JSON.parse(raw) as SaveData;
-      if (parsed.v !== 1) return false;
-      this.data = { ...fresh(parsed.seed), ...parsed, stats: { ...fresh().stats, ...parsed.stats } };
-      this.emit();
-      return true;
+      if (!raw) return null;
+      const parsed = JSON.parse(raw) as Omit<SaveData, 'v'> & { v: number };
+      if (parsed.v !== 1 && parsed.v !== 2) return null;
+      const d: SaveData = { ...fresh(parsed.seed), ...parsed, v: 2, stats: { ...fresh().stats, ...parsed.stats } };
+      // Part 1 ended on Null-Insel; with chapter 2 those players continue on Reef Island.
+      if (parsed.v === 1 && d.flags.sailed && d.island === 'null') {
+        d.island = 'riff';
+        d.pos = null;
+      }
+      return d;
     } catch {
-      return false;
+      return null;
     }
+  }
+
+  load(): boolean {
+    const d = this.peek();
+    if (!d) return false;
+    this.data = d;
+    this.emit();
+    return true;
   }
 
   save(): void {

@@ -4,20 +4,20 @@ import type { Hotspot, HotspotDef } from '../engine/hotspots';
 import { clamp, wait } from '../engine/tween';
 import type { UI } from '../ui/ui';
 import type { Goal } from '../ui/hud';
+import type { Speaker } from '../ui/dialog';
 import { el } from '../ui/dom';
 import { joinLoc, loc } from '../loc';
-import { tr } from '../i18n';
-import { ITEMS, state, type ItemId } from '../state';
+import { ITEMS, state, type ItemId, type SaveData } from '../state';
 import { audio } from '../audio';
 import { Rng } from '../math/rng';
 import { genDistinct } from '../math/ordering';
 import { SPOTS } from '../world/world';
-import { activePuzzle, type PuzzleCtx } from '../puzzles/common';
 import { runPierPuzzle } from '../puzzles/pierPuzzle';
 import { runOrderPuzzle } from '../puzzles/orderPuzzle';
 import { runLockPuzzle } from '../puzzles/lockPuzzle';
 import { runSailPuzzle, SAIL_LEGS } from '../puzzles/sailPuzzle';
-import { Stage, cheatOut, type P } from './stage';
+import { cheatOut, type P } from './stage';
+import { Chapter, type ChapterHost } from './chapter';
 import { Voyage } from './voyage';
 import { pierLesson } from './lessons';
 import * as F from './flavour';
@@ -42,11 +42,6 @@ type Target = 'tortuga' | 'tablet' | 'logs' | 'bottle' | 'chest' | 'raftSpot' | 
 /** Story flags in the order the player reaches them (the debug helper uses this). */
 const FLAGS = ['intro', 'metTortuga', 'pierDone', 'tabletSeen', 'orderDone', 'logsTaken', 'bottleRead', 'chestOpen', 'raftBuilt', 'sailed'];
 
-const NOTE = loc(
-  'An den ehrlichen Finder!\n\nIn meiner Truhe am Strand, gleich neben meiner guten alten *Minus Eins*, liegen mein *Segel* und mein *bester Hut*.\n\nDie Truhe hat ein *Zahlenschloss*. Die Zahlen musst du *ausrechnen* – Raten ist zwecklos!\n\nIch mache mich jetzt auf den Weg – rückwärts um die Welt. Man sieht sich!\n\nP.S. Mein Papagei Pi weiß alles. Behauptet er.',
-  'To the honest finder!\n\nIn my chest on the beach, right next to my good old *Minus One*, you will find my *sail* and my *best hat*.\n\nThe chest has a *combination lock*. You have to *work out* the numbers – guessing is pointless!\n\nI am off now – backwards around the world. See you!\n\nP.S. My parrot Pi knows everything. So he claims.',
-);
-
 const AFTER_LEG = [
   loc('Eine Etappe geschafft! Weiter so, Käpt’n!', 'One leg done! Keep it up, Captain!'),
   loc('Da vorne – die Riff-Insel! Nur noch eine Etappe!', 'Up ahead – Reef Island! Just one more leg!'),
@@ -56,9 +51,10 @@ const AFTER_LEG = [
  * Chapter 1 on Null-Insel: Poly needs a rope (number pier), wood (ordering → stepping stones)
  * and a sail (message in a bottle → combination lock) to build a raft and sail to Reef Island.
  */
-export class Story {
-  private readonly st: Stage;
-  private readonly ctx: PuzzleCtx;
+export class NullStory extends Chapter {
+  readonly island = 'null';
+  readonly name = ISLAND;
+  readonly flags = FLAGS;
   private readonly voyage: Voyage;
   private readonly cratePerch = new THREE.Object3D();
   private readonly bottlePerch = new THREE.Object3D();
@@ -66,15 +62,9 @@ export class Story {
   private readonly tmp = new THREE.Vector3();
   private hs: Record<string, Hotspot> = {};
   private stoneNums: number[] = [];
-  private runs = 0;
-  private saveT = 0;
 
-  constructor(
-    private game: Game,
-    private ui: UI,
-  ) {
-    this.st = new Stage(game, ui);
-    this.ctx = { game, ui };
+  constructor(game: Game, ui: UI, host: ChapterHost) {
+    super(game, ui, host);
     this.voyage = new Voyage(game);
     const w = game.world;
     this.cratePerch.position.set(-5, w.groundHeight(-5, -20.2) + 0.92, -20.2);
@@ -83,24 +73,18 @@ export class Story {
     this.bottlePerch.rotation.y = -0.6;
     game.scene.add(this.cratePerch, this.bottlePerch);
     ui.root.append(this.spyglass);
-
-    ui.dialog.onSpeak = (who, on) => {
-      if (who === 'poly') game.poly.talking = on;
-      else if (who === 'pi') game.pi.talking = on;
-      else if (who === 'tortuga') w.tortuga.talking = on;
-    };
-    ui.hud.onAskPi = () => this.askPi();
-    ui.hud.onMenu = () => this.openMenu();
-    ui.hud.onItem = (id) => this.onItem(id);
-    state.onChange(() => this.refreshGoals());
-    game.addUpdater((dt) => this.autosave(dt));
   }
 
-  // ---------- public API (main.ts) ----------
+  override onSpeak(who: Speaker, on: boolean): void {
+    if (who === 'tortuga') this.game.world.tortuga.talking = on;
+  }
+
+  // ---------- chapter API (director) ----------
 
   /** Title screen: orbiting camera, Poly on the beach, Pi on his crate. */
   toTitle(): void {
     this.ui.hud.setVisible(false);
+    this.game.titleOrbit = { focus: new THREE.Vector3(2, 0, -6), radius: 62, height: 30 };
     this.game.startTitle();
     this.game.player.teleport(SPOTS.introPoly.x, SPOTS.introPoly.z, Math.PI);
     this.game.pi.perchOn(this.cratePerch);
@@ -134,26 +118,6 @@ export class Story {
         await st.say('pi', 'Willkommen zurück, Käpt’n!', 'Welcome back, Captain!');
         await this.piHint();
       });
-  }
-
-  askPi(): void {
-    if (activePuzzle.askPi) {
-      activePuzzle.askPi();
-      return;
-    }
-    const { game, ui } = this;
-    if (game.mode !== 'explore' || game.paused || ui.dialog.open || ui.modals.open) return;
-    void game.run(() => this.piHint());
-  }
-
-  openMenu(): void {
-    const { game, ui } = this;
-    if (game.mode === 'title' || ui.modals.open) return;
-    game.setPaused(true);
-    ui.modals.menu({
-      onResume: () => game.setPaused(false),
-      onTitle: () => void this.exitToTitle(),
-    });
   }
 
   /**
@@ -219,7 +183,8 @@ export class Story {
     const { game } = this;
     const w = game.world;
     const marker = (t: Target) => () => state.flag('intro') && game.mode === 'explore' && this.target() === t;
-    const add = (def: HotspotDef) => (this.hs[def.id] = game.hotspots.add(def));
+    const add = (def: HotspotDef) =>
+      (this.hs[def.id] = game.hotspots.add({ ...def, enabled: () => w.island === 'null' && (def.enabled?.() ?? true) }));
     const first = w.stones.points[0];
     const crab = w.crab.root.position;
 
@@ -267,7 +232,7 @@ export class Story {
       height: 2.5,
       follow: w.raft.group,
       approach: { x: 0.2, z: -28.2 },
-      enabled: () => state.flag('raftBuilt') && !this.voyage.active,
+      enabled: () => state.flag('raftBuilt') && !this.voyage.active && w.raft.group.visible,
       marker: marker('raft'),
       use: () => this.raft(),
     });
@@ -299,15 +264,16 @@ export class Story {
     this.hs.logs.approach = ordered ? undefined : SHORE;
     w.logPile.visible = !state.flag('logsTaken');
     w.bottle.visible = state.flag('logsTaken') && !state.flag('bottleRead') && !state.hasItem('bottle');
-    const open = state.flag('chestOpen');
-    if (open) w.setChestOpen();
-    game.poly.setHat(open);
-    ui.dialog.polyHat = open;
+    if (state.flag('chestOpen')) w.setChestOpen();
+    const hat = state.hasItem('hat');
+    game.poly.setHat(hat);
+    ui.dialog.polyHat = hat;
     w.setRaftBuilt(state.flag('raftBuilt'));
   }
 
-  private rng(k: number): Rng {
-    return new Rng((state.data.seed * 31 + k * 7919 + ++this.runs * 104729) >>> 0);
+  complete(d: SaveData): void {
+    for (const f of FLAGS) d.flags[f] = true;
+    d.items = ['bottle', 'hat'];
   }
 
   /** The next thing to do (quest markers and Pi's hints). */
@@ -322,7 +288,7 @@ export class Story {
     return null;
   }
 
-  private refreshGoals(): void {
+  refreshGoals(): void {
     if (!state.flag('intro')) {
       this.ui.hud.setGoals(null);
       return;
@@ -342,26 +308,6 @@ export class Story {
       if (goals.every((g) => g.done)) goals.push({ text: loc('Das Floß bauen', 'Build the raft'), done: false });
     }
     this.ui.hud.setGoals(goals);
-  }
-
-  private autosave(dt: number): void {
-    if (this.game.mode !== 'explore' || !state.flag('intro')) return;
-    this.saveT += dt;
-    if (this.saveT < 2) return;
-    this.saveT = 0;
-    const p = this.game.player.pos;
-    const s = state.data.pos;
-    if (s && Math.hypot(s[0] - p.x, s[1] - p.z) < 0.5) return;
-    state.setPos(p.x, p.z);
-    state.save();
-  }
-
-  private async exitToTitle(): Promise<void> {
-    const { game, ui } = this;
-    if (game.mode === 'explore' && state.flag('intro')) state.setPos(game.player.pos.x, game.player.pos.z);
-    state.save();
-    await ui.fade.to(1, 0.4);
-    location.reload();
   }
 
   // ---------- intro ----------
@@ -776,9 +722,9 @@ export class Story {
     await this.readBottle();
   }
 
-  private async readBottle(): Promise<void> {
-    const { ui, st } = this;
-    await ui.dialog.say('note', NOTE, { sig: tr(loc('Käpt’n Minusbart', 'Captain Minusbeard')) });
+  protected override async readBottle(): Promise<void> {
+    const { st } = this;
+    await super.readBottle();
     if (state.flag('bottleRead')) return;
     await st.say('poly', 'Pi! Da steht *dein* Name drin! Du kennst diesen Käpt’n Minusbart?', 'Pi! *Your* name is in there! You know this Captain Minusbeard?');
     await st.say(
@@ -954,7 +900,7 @@ export class Story {
       return;
     }
     if (practice) {
-      await st.say('pi', 'Gut gesegelt! An Land gehen wir aber erst in Teil 2. Zurück zum Steg!', 'Well sailed! But we only go ashore in part 2. Back to the pier!');
+      await st.say('pi', 'Gut gesegelt! Das war nur eine Übungsfahrt – zurück zum Steg!', 'Well sailed! That was just a practice trip – back to the pier!');
       await this.backToPier();
       return;
     }
@@ -982,26 +928,33 @@ export class Story {
     await st.say('pi', 'Sauber navigiert, Käpt’n Poly! Und das Floß ist sogar noch ganz.', 'Neat navigating, Captain Poly! And the raft is even still in one piece.');
     await st.say(
       'narrator',
-      'So erreichte Poly die Riff-Insel. Welche Abenteuer dort auf ihn warten? Das ist eine andere Geschichte …',
-      'And so Poly reached Reef Island. What adventures await him there? That is another story …',
+      'So erreichte Poly die Riff-Insel. Doch dort wartete schon das nächste Abenteuer …',
+      'And so Poly reached Reef Island. But the next adventure was already waiting for him there …',
     );
     state.setFlag('sailed');
-    state.setPos(YARD_APPROACH.x, YARD_APPROACH.z);
+    state.data.island = 'riff';
+    state.data.pos = null;
     state.save();
-    await ui.modals.endCard(
+    const next = await ui.modals.endCard(
       loc('Kapitel 1 geschafft!', 'Chapter 1 complete!'),
       loc(
         'Poly hat den Zahlenstrahl erobert, negative Zahlen geordnet, Käpt’n Minusbarts Schloss geknackt und ist mit der „Plus Eins“ zur Riff-Insel gesegelt. Du kannst jetzt ganze Zahlen addieren und subtrahieren!',
         'Poly conquered the number line, put negative numbers in order, cracked Captain Minusbeard’s lock and sailed the “Plus One” to Reef Island. You can now add and subtract integers!',
       ),
+      loc('Weiter zu Kapitel 2', 'On to chapter 2'),
     );
     await ui.fade.to(1, 0.8);
-    location.reload();
+    if (!next) {
+      location.reload();
+      return;
+    }
+    this.voyage.stop();
+    await this.host.enter('riff', false);
   }
 
   // ---------- Pi's help & inventory ----------
 
-  private async piHint(): Promise<void> {
+  async piHint(): Promise<void> {
     const { st } = this;
     audio.squawk();
     switch (this.target()) {
@@ -1060,32 +1013,11 @@ export class Story {
           'Kapitel 1 hast du geschafft! Wenn du magst, übe noch ein bisschen: bei Opa Tortuga, an der Steintafel, an der Truhe – oder mit einer Proberunde auf dem Floß.',
           'You’ve completed chapter 1! If you like, practise a bit more: with Grandpa Tortuga, at the stone tablet, at the chest – or with a practice trip on the raft.',
         );
+        await st.say(
+          'pi',
+          'Zurück zur Riff-Insel geht’s über das Menü: *Zum Titelbild* und dann *Kapitel wählen*.',
+          'To get back to Reef Island, use the menu: *Back to title*, then *Choose chapter*.',
+        );
     }
-  }
-
-  private onItem(id: ItemId): void {
-    const { game, ui, st } = this;
-    if (game.mode !== 'explore' || game.paused || ui.dialog.open || ui.modals.open) return;
-    void game.run(async () => {
-      switch (id) {
-        case 'bottle':
-          await this.readBottle();
-          break;
-        case 'rope':
-          await st.say('poly', 'Opa Tortugas Schiffstau. Das hält bestimmt hundert Jahre. Oder 151.', 'Grandpa Tortuga’s ship’s rope. It’ll surely last a hundred years. Or 151.');
-          break;
-        case 'logs':
-          await st.say('poly', 'Dicke Palmenstämme. Wo ich die die ganze Zeit hintue? Frag nicht.', 'Thick palm logs. Where I keep them all this time? Don’t ask.');
-          break;
-        case 'sail':
-          await st.say('poly', 'Ein altes Segel mit ein paar Löchern.', 'An old sail with a few holes.');
-          await st.say('pi', 'Löcher sind einfach *negativer* Stoff. Passt also prima zu uns!', 'Holes are just *negative* cloth. Suits us perfectly!');
-          break;
-        case 'hat':
-          await st.say('poly', 'Mein Dreispitz! Steht mir, oder?', 'My tricorn hat! Suits me, doesn’t it?');
-          await st.say('pi', 'Hervorragend. Er lenkt fast von deinem Auge ab.', 'Splendidly. It almost distracts from your eye.');
-          break;
-      }
-    });
   }
 }

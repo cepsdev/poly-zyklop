@@ -3,7 +3,7 @@ import { audio } from '../audio';
 import { onLangChange, tr } from '../i18n';
 import type { Rng } from '../math/rng';
 import { WHEEL_MAX, WHEEL_MIN, genLock, wrapWheel, type LockWheel } from '../math/lock';
-import { button, el, nbspMath, numHtml } from '../ui/dom';
+import { button, el, nbspMath, numHtml, termHtml } from '../ui/dom';
 import type { HintContent, PuzzleCtx, PuzzleResult } from './common';
 import { runPanelPuzzle, type EvalResult, type PanelRound, type PanelTask } from './panelPuzzle';
 
@@ -96,7 +96,7 @@ class LockTask implements PanelTask {
   private renderTerms(): void {
     this.wheels.forEach((w, i) => {
       const t = tr(w.label);
-      this.terms[i].innerHTML = `<span>${colorTerm(nbspMath(`${t.charAt(0).toUpperCase()}${t.slice(1)} = ?`))}</span>`;
+      this.terms[i].innerHTML = `<span>${termHtml(nbspMath(`${t.charAt(0).toUpperCase()}${t.slice(1)} = ?`))}</span>`;
     });
   }
 
@@ -253,17 +253,4 @@ class LockTask implements PanelTask {
       ),
     };
   }
-}
-
-/** Colours the numbers of a term like "−3 + 5" (negative red, positive blue). */
-function colorTerm(t: string): string {
-  return t
-    .split(/(\(?−?\d+\)?|\|−?\d+\|)/)
-    .map((part) => {
-      const m = /^(\(?|\|?)(−?)(\d+)(\)?|\|?)$/.exec(part);
-      if (!m) return part.replace(/&/g, '&amp;').replace(/</g, '&lt;');
-      const n = (m[2] ? -1 : 1) * Number(m[3]);
-      return `${m[1]}${numHtml(n)}${m[4]}`;
-    })
-    .join('');
 }

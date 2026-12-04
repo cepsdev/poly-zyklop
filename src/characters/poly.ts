@@ -27,7 +27,7 @@ export class Poly implements CharacterRig {
   private armR: THREE.Group;
   private legL: THREE.Group;
   private legR: THREE.Group;
-  private hat: THREE.Group;
+  readonly hat: THREE.Group;
   private walk = 0;
   private phase = 0;
   private blinkIn = 2;

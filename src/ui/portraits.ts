@@ -2,8 +2,10 @@ import * as THREE from 'three';
 import { Poly } from '../characters/poly';
 import { Parrot } from '../characters/parrot';
 import { Turtle } from '../characters/turtle';
+import { Egon } from '../characters/egon';
+import { Oktavia } from '../characters/oktavia';
 
-export type PortraitId = 'poly' | 'pi' | 'tortuga' | 'polyHat';
+export type PortraitId = 'poly' | 'pi' | 'tortuga' | 'polyHat' | 'egon' | 'oktavia';
 
 /** Renders head shots of the real 3D characters into data-URL images for the dialogue box. */
 export function renderPortraits(renderer: THREE.WebGLRenderer): Record<PortraitId, string> {
@@ -61,12 +63,18 @@ export function renderPortraits(renderer: THREE.WebGLRenderer): Record<PortraitI
   pi.update(0.016, 0.3);
   const tortuga = new Turtle();
   tortuga.update(0.016, 0.3);
+  const egon = new Egon();
+  egon.update(0.016, 0.3);
+  const oktavia = new Oktavia();
+  oktavia.update(0.016, 0.3);
 
   const out: Record<PortraitId, string> = {
     poly: shoot(poly.root, 0.52, -0.25),
     polyHat: '',
     pi: shoot(pi.root, 1, -0.5, 1.05),
     tortuga: shoot(tortuga.root, 0.36, -0.2),
+    egon: shoot(egon.root, 0.68, 0.05),
+    oktavia: shoot(oktavia.root, 0.72, -0.25, 0.85),
   };
   poly.setHat(true);
   out.polyHat = shoot(poly.root, 0.56, -0.25);

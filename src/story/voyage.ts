@@ -5,6 +5,7 @@ import { SPOTS } from '../world/world';
 import { waveHeight } from '../world/ocean';
 import { clamp, dampAngle, ease, tween } from '../engine/tween';
 import { audio } from '../audio';
+import { Polyline } from './route';
 
 /** Sea route from the pier mooring to Reef Island (x east, z south). */
 const ROUTE = [
@@ -30,7 +31,7 @@ export class Voyage {
   readonly total: number;
   /** Arc length where casting off is finished. */
   readonly castOff: number;
-  private cum: number[] = [0];
+  private readonly route = new Polyline(ROUTE);
   private s = 0;
   private heading = 0;
   private off: (() => void) | null = null;
@@ -40,11 +41,8 @@ export class Voyage {
   private tmp = new THREE.Vector3();
 
   constructor(private game: Game) {
-    for (let i = 1; i < ROUTE.length; i++) {
-      this.cum.push(this.cum[i - 1] + Math.hypot(ROUTE[i].x - ROUTE[i - 1].x, ROUTE[i].z - ROUTE[i - 1].z));
-    }
-    this.total = this.cum[this.cum.length - 1];
-    this.castOff = this.cum[CAST_OFF_END];
+    this.total = this.route.total;
+    this.castOff = this.route.at(CAST_OFF_END);
   }
 
   get active(): boolean {
@@ -82,10 +80,7 @@ export class Voyage {
   place(s: number): void {
     this.start();
     this.s = clamp(s, 0, this.total);
-    const p = this.sample(this.s);
-    const q = this.sample(Math.min(this.total, this.s + 4));
-    const r = this.s > 4 ? this.sample(this.s - 4) : p;
-    this.heading = q.x !== p.x || q.z !== p.z ? Math.atan2(q.x - p.x, q.z - p.z) : Math.atan2(p.x - r.x, p.z - r.z);
+    this.heading = this.route.heading(this.s);
     this.game.world.setRaftFloating(false);
     this.game.world.raft.group.visible = true;
     this.sailing = true;
@@ -130,25 +125,13 @@ export class Voyage {
     if (!this.off) this.off = this.game.addUpdater((dt, t) => this.update(dt, t));
   }
 
-  private sample(s: number): { x: number; z: number } {
-    const d = clamp(s, 0, this.total);
-    let i = 1;
-    while (i < this.cum.length - 1 && this.cum[i] < d) i++;
-    const a = ROUTE[i - 1];
-    const b = ROUTE[i];
-    const len = this.cum[i] - this.cum[i - 1] || 1;
-    const k = (d - this.cum[i - 1]) / len;
-    return { x: a.x + (b.x - a.x) * k, z: a.z + (b.z - a.z) * k };
-  }
-
   /** Runs after the player update, so it can override Poly's position. */
   private update(dt: number, t: number): void {
     const { world, player, poly } = this.game;
     const g = world.raft.group;
     if (this.sailing) {
-      const p = this.sample(this.s);
-      const q = this.sample(Math.min(this.total, this.s + 4));
-      if (q.x !== p.x || q.z !== p.z) this.heading = dampAngle(this.heading, Math.atan2(q.x - p.x, q.z - p.z), 1.8, dt);
+      const p = this.route.sample(this.s);
+      this.heading = dampAngle(this.heading, this.route.heading(this.s), 1.8, dt);
       g.position.set(p.x, waveHeight(p.x, p.z, t) * 0.8 - 0.05, p.z);
       g.rotation.set(Math.sin(t * 1.1 + 1) * 0.035, this.heading, Math.sin(t * 1.3) * 0.05, 'YXZ');
     }

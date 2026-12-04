@@ -12,7 +12,7 @@ export class UI {
   readonly modals: Modals;
   readonly fade: Fade;
   readonly title: TitleScreen;
-  portraits: Record<PortraitId, string> = { poly: '', polyHat: '', pi: '', tortuga: '' };
+  portraits: Record<PortraitId, string> = { poly: '', polyHat: '', pi: '', tortuga: '', egon: '', oktavia: '' };
 
   constructor(
     readonly root: HTMLElement,

@@ -43,4 +43,10 @@ export const ITEM_ICONS: Record<ItemId, string> = {
   hat: svg(
     '<path d="M4 40c10-4 18-22 28-22s18 18 28 22c-6 8-18 12-28 12S10 48 4 40z" fill="#2a2420" stroke="#d9a63a" stroke-width="3"/><path d="M18 32c4-12 9-18 14-18s10 6 14 18" fill="#3a322c"/><circle cx="32" cy="34" r="6" fill="#f3efe6"/><circle cx="30" cy="33" r="1.5"/><circle cx="34" cy="33" r="1.5"/>',
   ),
+  cannonballs: svg(
+    '<g stroke="#15171a" stroke-width="2.5"><circle cx="19" cy="44" r="13" fill="#3a3d42"/><circle cx="45" cy="44" r="13" fill="#3a3d42"/><circle cx="32" cy="22" r="13" fill="#4a4e55"/></g><g fill="#fff" fill-opacity=".45"><circle cx="14" cy="39" r="4"/><circle cx="40" cy="39" r="4"/><circle cx="27" cy="17" r="4"/></g>',
+  ),
+  chart: svg(
+    '<path d="M6 13l15-5 22 6 15-5v43l-15 5-22-6-15 5z" fill="#f1dfb0" stroke="#8a6a35" stroke-width="3" stroke-linejoin="round"/><path d="M21 8v43M43 14v43" stroke="#c9ad74" stroke-width="2"/><path d="M13 44c6-4 8-14 16-14s10 6 16 2" stroke="#7a5525" stroke-width="2.5" fill="none" stroke-dasharray="4 3"/><circle cx="13" cy="44" r="3.5" fill="#2e9d4f"/><path d="M41 22l9 9M50 22l-9 9" stroke="#c0392b" stroke-width="4.5" stroke-linecap="round"/>',
+  ),
 };

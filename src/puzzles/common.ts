@@ -1,6 +1,6 @@
 import { loc, type Loc } from '../loc';
 import { state } from '../state';
-import { audio } from '../audio';
+import { audio, type Voice } from '../audio';
 import { tr } from '../i18n';
 import type { Game } from '../engine/game';
 import type { UI } from '../ui/ui';
@@ -98,7 +98,23 @@ export const OFFER_SOLUTION = loc(
 export const SHOW_SOLUTION = loc('Lösung zeigen', 'Show solution');
 export const CONTINUE = loc('Weiter', 'Continue');
 
-/** Speech bubble from Pi inside puzzle panels and the task card. */
+/** On small screens the panel body scrolls: bring a new speech bubble into view (its top wins if it is too tall). */
+function revealInPanel(e: HTMLElement): void {
+  const box = e.closest<HTMLElement>('.panel-body');
+  if (!box || e.classList.contains('hidden') || box.scrollHeight <= box.clientHeight) return;
+  const b = box.getBoundingClientRect();
+  const r = e.getBoundingClientRect();
+  // the panel may still be scaling in (panel-in): measure in its unscaled pixels
+  const k = b.height / box.offsetHeight || 1;
+  const top = (r.top - b.top) / k;
+  const bottom = (r.bottom - b.top) / k;
+  const pad = 10;
+  let d = Math.max(0, bottom + pad - box.clientHeight);
+  if (top - d - pad < 0) d = top - pad;
+  if (Math.abs(d) > 1) box.scrollBy({ top: d, behavior: 'smooth' });
+}
+
+/** Speech bubble from Pi (or another mentor) inside puzzle panels and the task card. */
 export class PiHint {
   readonly el = el('div', 'pi-hint hidden');
   private img = el('img');
@@ -106,12 +122,25 @@ export class PiHint {
   private extra = el('div', 'extra');
   private acts = el('div', 'acts');
 
-  constructor(portrait: string) {
+  constructor(
+    portrait: string,
+    private speaker: Voice = 'pi',
+    name = 'Pi',
+  ) {
     this.img.src = portrait;
-    this.img.alt = 'Pi';
+    this.img.alt = name;
+    if (speaker !== 'pi') this.el.classList.add(speaker);
     const body = el('div', 'bubble');
     body.append(this.text, this.extra, this.acts);
     this.el.append(this.img, body);
+  }
+
+  /** Shows a line with a "Continue" button; resolves when the player continues (click, Space, Enter or E). */
+  say(ctx: PuzzleCtx, text: Text, svg?: string): Promise<void> {
+    this.show(text, { svg });
+    const b = button(CONTINUE, () => {}, 'btn small primary');
+    this.acts.append(b);
+    return waitContinue(ctx, b).then(() => b.remove());
   }
 
   show(text: Text, opts: { action?: { label: Loc; onClick: () => void }; svg?: string; voice?: boolean } = {}): void {
@@ -124,7 +153,9 @@ export class PiHint {
     this.el.classList.remove('pop');
     void this.el.offsetWidth;
     this.el.classList.add('pop');
-    if (voice) audio.voice('pi');
+    if (voice) audio.voice(this.speaker);
+    // after say() has added its button
+    requestAnimationFrame(() => revealInPanel(this.el));
   }
 
   showContent(h: HintContent): void {

@@ -31,6 +31,16 @@ export function capsule(r: number, len: number, material: THREE.Material, x = 0,
   return mesh(new THREE.CapsuleGeometry(r, len, 4, 12), material, x, y, z);
 }
 
+const UP = new THREE.Vector3(0, 1, 0);
+
+/** Capsule from point `a` to point `b` (rounded ends overlap the joints). */
+export function limb(a: THREE.Vector3, b: THREE.Vector3, r: number, material: THREE.Material): THREE.Mesh {
+  const d = b.clone().sub(a);
+  const m = capsule(r, Math.max(0.001, d.length()), material, (a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2);
+  m.quaternion.setFromUnitVectors(UP, d.normalize());
+  return m;
+}
+
 export function pivot(x = 0, y = 0, z = 0, ...children: THREE.Object3D[]): THREE.Group {
   const g = new THREE.Group();
   g.position.set(x, y, z);

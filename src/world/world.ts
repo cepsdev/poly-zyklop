@@ -8,8 +8,10 @@ import { SteppingStones } from './stones';
 import { makeCampfire, makeLogPile, makeRaft, makeSign, makeTablet, makeTelescope, shadow, type Raft } from './props';
 import { Ocean, waveHeight } from './ocean';
 import { Sky, SUN_DIR, HORIZON } from './sky';
-import { HAFEN_ISLAND, NULL_ISLAND, RIFF_ISLAND, buildDepthTexture, buildIslandMesh, islandHeight, landness, terrainHeight } from './terrain';
+import { HAFEN_ISLAND, NULL_ISLAND, RIFF_ISLAND, buildDepthTexture, buildIslandMesh, islandHeight, islandNav, landness, terrainHeight } from './terrain';
 import { rand01 } from './noise';
+import { RiffWorld } from './riff';
+import { Occluders } from './palms';
 
 export const WORLD_MODELS = [
   'palm-bend', 'palm-straight', 'palm-detailed-bend', 'palm-detailed-straight',
@@ -17,6 +19,8 @@ export const WORLD_MODELS = [
   'grass', 'grass-plant', 'grass-patch', 'barrel', 'crate', 'crate-bottles', 'bottle', 'chest',
   'ship-wreck', 'ship-pirate-large', 'ship-pirate-medium', 'ship-large', 'boat-row-small', 'flag',
   'tower-complete-large', 'tower-complete-small', 'castle-wall', 'castle-gate', 'structure-platform-dock', 'flag-pirate-high',
+  // Reef Island
+  'ship-pirate-small', 'cannon', 'cannon-ball',
 ];
 
 /** Important places on Null-Insel (x east, z south). */
@@ -42,7 +46,10 @@ export const SPOTS = {
 
 export class World {
   readonly group = new THREE.Group();
-  readonly nav: NavGrid;
+  /** The island the player is on (decides the walkable ground). */
+  island: 'null' | 'riff' = 'null';
+  readonly riff: RiffWorld;
+  private readonly nullNav: NavGrid;
   readonly pier = new NumberPier();
   readonly stones: SteppingStones;
   readonly ocean: Ocean;
@@ -59,7 +66,7 @@ export class World {
   private chestClips: THREE.AnimationClip[];
   private campfire = makeCampfire();
   private obstacles: { x: number; z: number; r: number }[] = [];
-  private palms: { x: number; z: number; top: number; mats: THREE.Material[]; op: number }[] = [];
+  readonly occluders = new Occluders();
   private raftFloating = false;
 
   constructor(
@@ -114,7 +121,17 @@ export class World {
     this.ship = cloneModel(model('ship-pirate-large'), { x: -60, z: -66, scale: 1.3, parent: this.group });
     this.ship.rotation.y = Math.PI / 2;
 
-    this.nav = this.buildNav();
+    this.nullNav = this.buildNav();
+    this.riff = new RiffWorld(this.occluders);
+    this.group.add(this.riff.group);
+  }
+
+  get nav(): NavGrid {
+    return this.island === 'riff' ? this.riff.nav : this.nullNav;
+  }
+
+  setIsland(id: 'null' | 'riff'): void {
+    this.island = id;
   }
 
   private place(name: string, x: number, z: number, rotY = 0, scale = 1, yOff = 0, obstacle = 0): THREE.Group {
@@ -124,46 +141,9 @@ export class World {
     return g;
   }
 
-  /** Palms get their own materials so they can fade out when they hide Poly from the camera. */
+  /** Palms fade out when they hide Poly from the camera. */
   private addPalm(name: string, x: number, z: number, rotY: number, scale: number): void {
-    const g = this.place(name, x, z, rotY, scale, -0.05, 0.5);
-    const mats: THREE.Material[] = [];
-    g.traverse((o) => {
-      const m = o as THREE.Mesh;
-      if (!m.isMesh) return;
-      m.material = (m.material as THREE.Material).clone();
-      mats.push(m.material);
-    });
-    this.palms.push({ x, z, top: 4.3 * scale, mats, op: 1 });
-  }
-
-  private fadeOccluders(dt: number, focus: THREE.Vector3, cam: THREE.Vector3): void {
-    const dx = focus.x - cam.x;
-    const dz = focus.z - cam.z;
-    const len2 = dx * dx + dz * dz;
-    for (const p of this.palms) {
-      let target = 1;
-      if (len2 > 1) {
-        const t = ((p.x - cam.x) * dx + (p.z - cam.z) * dz) / len2;
-        if (t > 0.05 && t < 1.08) {
-          const px = cam.x + dx * t - p.x;
-          const pz = cam.z + dz * t - p.z;
-          const lineY = cam.y + (focus.y + 1.3 - cam.y) * t;
-          if (px * px + pz * pz < 2.6 * 2.6 && lineY < p.top + 0.6) target = 0.22;
-        }
-      }
-      const cx = p.x - cam.x;
-      const cz = p.z - cam.z;
-      if (cx * cx + cz * cz < 7.5 * 7.5 && cam.y < p.top + 7) target = 0.22;
-      if (Math.abs(p.op - target) < 0.005) continue;
-      p.op += (target - p.op) * (1 - Math.exp(-8 * dt));
-      if (Math.abs(p.op - target) < 0.01) p.op = target;
-      for (const m of p.mats) {
-        m.transparent = p.op < 0.99;
-        m.opacity = p.op;
-        m.depthWrite = p.op > 0.6;
-      }
-    }
+    this.occluders.add(this.place(name, x, z, rotY, scale, -0.05, 0.5), x, z, 4.3 * scale);
   }
 
   private addCharactersAndProps(): void {
@@ -271,14 +251,6 @@ export class World {
     // the islet: more palms
     for (const [x, z, r] of [[39, -10, 0.3], [45, -9, 1.8], [44, -1, 2.5], [38.5, -2.2, 4]] as const) this.addPalm(palms[(x | 0) % 4], x, z, r, 1.25);
 
-    // Riff (reef atoll) – next island, decor only for now
-    for (let i = 0; i < 10; i++) {
-      const a = (i / 10) * Math.PI * 2 + 0.2;
-      const x = 130 + Math.cos(a) * 15;
-      const z = -150 + Math.sin(a) * 15;
-      if (i % 2 === 0) this.place(palms[i % 4], x, z, a, 1.7, -0.05);
-      else this.place('rocks-sand-c', x, z, a, 0.8, -0.2);
-    }
     // Piratenhafen – the pirate harbour far in the north-west
     this.place('tower-complete-large', -168, -205, 0.3, 1.6, -0.1);
     this.place('tower-complete-small', -150, -190, 0.6, 1.5, -0.1);
@@ -298,17 +270,7 @@ export class World {
   }
 
   private buildNav(): NavGrid {
-    const def = NULL_ISLAND;
-    const nav = new NavGrid(def.minX, def.minZ, def.maxX - def.minX, def.maxZ - def.minZ, 0.5);
-    nav.fill((x, z) => {
-      const h = islandHeight(def, x, z);
-      if (h < 0.14) return false;
-      const dx = Math.abs(islandHeight(def, x + 0.5, z) - islandHeight(def, x - 0.5, z));
-      const dz = Math.abs(islandHeight(def, x, z + 0.5) - islandHeight(def, x, z - 0.5));
-      return dx < 0.9 && dz < 0.9;
-    });
-    for (const o of this.obstacles) nav.paintCircle(o.x, o.z, o.r, 0);
-    nav.erode(1);
+    const nav = islandNav(NULL_ISLAND, this.obstacles);
     nav.paintRect(-0.35, PIER.stemZ1 - 0.2, 0.35, PIER.stemZ0 + 1.2, 1);
     nav.paintRect(-10.25, PIER.z - 0.3, 10.25, PIER.z + 0.3, 1);
     return nav;
@@ -325,9 +287,10 @@ export class World {
     const first = pts[0];
     const last = pts[pts.length - 1];
     const v = this.stones.raised ? 1 : 0;
-    for (let i = 0; i + 1 < pts.length; i++) this.nav.paintSegment(pts[i], pts[i + 1], 0.3, v);
-    this.nav.paintSegment({ x: first.x - 1.6, z: first.z }, first, 0.3, v);
-    this.nav.paintSegment(last, { x: last.x + 1.6, z: last.z }, 0.3, v);
+    const nav = this.nullNav;
+    for (let i = 0; i + 1 < pts.length; i++) nav.paintSegment(pts[i], pts[i + 1], 0.3, v);
+    nav.paintSegment({ x: first.x - 1.6, z: first.z }, first, 0.3, v);
+    nav.paintSegment(last, { x: last.x + 1.6, z: last.z }, 0.3, v);
   }
 
   /** Floating raft next to the pier, ready to sail. */
@@ -377,21 +340,24 @@ export class World {
     if (deck !== null) h = Math.max(h, deck);
     const st = this.stones.heightAt(x, z);
     if (st !== null) h = Math.max(h, st);
+    const rd = this.riff.deckAt(x, z);
+    if (rd !== null) h = Math.max(h, rd);
     return h;
   }
 
   isWood(x: number, z: number): boolean {
-    return this.pier.deckAt(x, z) !== null || this.stones.heightAt(x, z) !== null;
+    return this.pier.deckAt(x, z) !== null || this.stones.heightAt(x, z) !== null || this.riff.deckAt(x, z) !== null;
   }
 
   update(dt: number, t: number, focus: THREE.Vector3, cam: THREE.Vector3): void {
     this.sky.update(dt, focus, cam);
-    this.fadeOccluders(dt, focus, cam);
+    this.occluders.update(dt, focus, cam);
     this.ocean.update(t, cam);
     this.campfire.update(t);
     this.chestMixer.update(dt);
     this.tortuga.update(dt, t);
     this.crab.update(dt, t);
+    this.riff.update(dt, t);
     if (this.bottle.visible) this.bottle.position.y = waveHeight(this.bottle.position.x, this.bottle.position.z, t) + 0.05;
     if (this.raftFloating) {
       const p = this.raft.group.position;

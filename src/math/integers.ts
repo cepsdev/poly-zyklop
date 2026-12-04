@@ -68,3 +68,18 @@ export function fmtWalk(a: number, b: number, max = 12): string {
   const tail = steps.slice(-2).map(fmt).join(' → ');
   return `${head} → … → ${tail}`;
 }
+
+/** Why a + b with the wrong sign is wrong: the larger absolute value decides, or both numbers have the same sign. */
+export function sumSignMistake(a: number, b: number): Loc {
+  const add = `${fmtTerm(a)} + ${fmtTerm(b)}`;
+  if (a < 0 !== b < 0) {
+    const big = fmt(Math.abs(a) > Math.abs(b) ? a : b);
+    return loc(
+      `Das *Vorzeichen* stimmt nicht: Bei ${add} gibt die Zahl mit dem größeren Betrag (${big}) das Vorzeichen vor.`,
+      `The *sign* is wrong: in ${add} the number with the larger absolute value (${big}) decides the sign.`,
+    );
+  }
+  return a + b < 0
+    ? loc(`Das *Vorzeichen* stimmt nicht: Bei ${add} sind beide Zahlen negativ – also auch die Summe.`, `The *sign* is wrong: in ${add} both numbers are negative – so is the sum.`)
+    : loc(`Das *Vorzeichen* stimmt nicht: Bei ${add} sind beide Zahlen positiv – also auch die Summe.`, `The *sign* is wrong: in ${add} both numbers are positive – so is the sum.`);
+}

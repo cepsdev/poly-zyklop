@@ -18,6 +18,8 @@ export interface ShotOpts {
   height?: number;
   /** Look point height above the highest subject's ground. */
   lookY?: number;
+  /** Width (world units, centred on the subjects) that must stay in frame: on narrow screens the camera backs off. */
+  width?: number;
 }
 
 /** Facing from `from` towards `to`, turned up to 0.6 rad towards a camera at `yaw`, like actors "cheating out" on a stage. */
@@ -50,10 +52,13 @@ export class Stage {
     const spread = Math.max(0, ...pts.map((p) => Math.hypot(p.x - c.x, p.z - c.z)));
     const portrait = cam.aspect < 1 ? 1.35 : 1;
     const yaw = o.yaw ?? 0;
-    const dist = ((o.dist ?? 6.5) + spread * 1.3) * portrait;
+    const base = ((o.dist ?? 6.5) + spread * 1.3) * portrait;
+    const halfTan = Math.tan(THREE.MathUtils.degToRad(cam.camera.fov / 2)) * cam.aspect;
+    const fit = o.width ? Math.max(1, o.width / 2 / halfTan / base) : 1;
+    const dist = base * fit;
     const ground = Math.max(...pts.map((p) => world.groundHeight(p.x, p.z)));
     const look = new THREE.Vector3(c.x, ground + (o.lookY ?? 0.8), c.z);
-    const pos = new THREE.Vector3(c.x + Math.sin(yaw) * dist, look.y + (o.height ?? 2.6) * portrait, c.z + Math.cos(yaw) * dist);
+    const pos = new THREE.Vector3(c.x + Math.sin(yaw) * dist, look.y + (o.height ?? 2.6) * portrait * fit, c.z + Math.cos(yaw) * dist);
     return { pos, look };
   }
 

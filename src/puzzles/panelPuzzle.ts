@@ -48,6 +48,10 @@ export interface PanelTask {
   key?(e: KeyboardEvent): boolean;
   checkLabel?: Text;
   hideCheck?: boolean;
+  /** Where Pi's hint bubble goes (default: below the content), e.g. a side column next to a tall picture. */
+  hintSlot?: HTMLElement;
+  /** A short demo before the player's turn (controls disabled), e.g. a mentor shows something in the widget. Not for variants. */
+  intro?(): Promise<void>;
   setEnabled?(on: boolean): void;
   dispose?(): void;
 }
@@ -65,6 +69,7 @@ export interface PanelPuzzleOpts {
   width?: number;
   rounds: PanelRound[];
   startRound?: number;
+  /** One or more classes for the panel box, separated by spaces. */
   className?: string;
   /** Called after each finished round with the round to resume at (for saving). */
   onProgress?: (nextRound: number) => void;
@@ -101,7 +106,7 @@ class PanelPuzzle {
   ) {
     const { ui } = ctx;
     this.panel = new Panel(ui.root, opts.title, { width: opts.width });
-    if (opts.className) this.panel.box.classList.add(opts.className);
+    if (opts.className) this.panel.box.classList.add(...opts.className.split(' '));
     this.leaveBtn = leaveButton(() => this.leave());
     this.panel.box.querySelector('.panel-head')!.append(this.leaveBtn);
     this.hint = new PiHint(ui.portraits.pi);
@@ -142,15 +147,16 @@ class PanelPuzzle {
     return { done: r >= rounds.length, round: r };
   }
 
-  private play(task: PanelTask, isVariant: boolean): Promise<Outcome> {
+  private async play(task: PanelTask, isVariant: boolean): Promise<Outcome> {
     this.task?.dispose?.();
     this.task = task;
     this.tracker = new TaskTracker(task.hints);
     this.hint.hide();
+    // the previous task may have put the hint bubble into its own layout
+    this.panel.body.append(this.hint.el);
     clear(this.panel.content);
     this.panel.setTask(task.task);
     this.panel.feedback(isVariant ? NEW_VARIANT : null, 'info');
-    this.checkBtn.classList.toggle('hidden', !!task.hideCheck);
     setText(this.checkBtn, task.checkLabel ?? T.check);
     const self = this;
     task.mount(this.panel.content, {
@@ -159,9 +165,17 @@ class PanelPuzzle {
         return self.accepting;
       },
     });
+    if (task.hintSlot) task.hintSlot.append(this.hint.el);
     this.panel.body.scrollTop = 0;
+    const outcome = new Promise<Outcome>((resolve) => (this.resolveTask = resolve));
+    if (task.intro && !isVariant) {
+      this.setBusy(true);
+      this.checkBtn.classList.add('hidden');
+      await task.intro();
+    }
+    this.checkBtn.classList.toggle('hidden', !!task.hideCheck);
     this.setBusy(false);
-    return new Promise<Outcome>((resolve) => (this.resolveTask = resolve));
+    return outcome;
   }
 
   private setBusy(busy: boolean): void {
@@ -184,6 +198,8 @@ class PanelPuzzle {
     const task = this.task;
     const tracker = this.tracker;
     this.setBusy(true);
+    // a stale message must not stay up while the evaluation animates (a cannon shot)
+    this.panel.feedback(null, 'info');
     const r = await task.evaluate();
     if (this.task !== task) return;
     switch (r.kind) {

@@ -5,12 +5,14 @@ import type { Input } from '../engine/input';
 import { button, clear, el, escapeHtml, nbspMath, setText } from './dom';
 import { IS_TOUCH } from '../engine/game';
 
-export type Speaker = 'poly' | 'pi' | 'tortuga' | 'narrator' | 'note';
+export type Speaker = 'poly' | 'pi' | 'tortuga' | 'egon' | 'oktavia' | 'narrator' | 'note';
 
 const SPEAKERS: Record<Speaker, { name: Loc | null; color: string; voice: Voice | null }> = {
   poly: { name: { de: 'Poly', en: 'Poly' }, color: '#3f8a4f', voice: 'poly' },
   pi: { name: { de: 'Pi', en: 'Pi' }, color: '#c0392b', voice: 'pi' },
   tortuga: { name: { de: 'Opa Tortuga', en: 'Grandpa Tortuga' }, color: '#5f7f33', voice: 'tortuga' },
+  egon: { name: { de: 'Egon', en: 'Egon' }, color: '#b8582c', voice: 'egon' },
+  oktavia: { name: { de: 'Madame Oktavia', en: 'Madame Oktavia' }, color: '#7d3c98', voice: 'oktavia' },
   narrator: { name: null, color: '#333', voice: 'narrator' },
   note: { name: null, color: '#333', voice: null },
 };
@@ -70,6 +72,7 @@ export class Dialog {
   private choicesEl = el('div', 'choices');
   private note = el('div', 'note');
   private closeTimer = 0;
+  private finish: (() => void) | null = null;
   portraits: Record<string, string> = {};
   polyHat = false;
   onSpeak: (speaker: Speaker, talking: boolean) => void = () => {};
@@ -93,6 +96,11 @@ export class Dialog {
   close(): void {
     clearTimeout(this.closeTimer);
     this.layer.classList.add('hidden');
+  }
+
+  /** Ends the current line at once, as if clicked away (someone gets interrupted mid-sentence). */
+  interrupt(): void {
+    this.finish?.();
   }
 
   say(speaker: Speaker, text: Loc, opts: SayOpts = {}): Promise<number> {
@@ -219,6 +227,7 @@ export class Dialog {
       });
 
       const done = (i: number) => {
+        if (this.finish === finish) this.finish = null;
         cancelAnimationFrame(raf);
         this.layer.removeEventListener('click', onLayer);
         removeKeys();
@@ -227,6 +236,8 @@ export class Dialog {
         this.closeTimer = window.setTimeout(() => this.close(), 90);
         resolve(i);
       };
+      const finish = () => done(0);
+      this.finish = finish;
 
       if (def.voice) this.onSpeak(speaker, true);
       if (isNote) {

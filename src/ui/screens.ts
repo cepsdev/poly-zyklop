@@ -108,6 +108,30 @@ export class Modals {
     });
   }
 
+  /** Chapter selection; resolves with the index of the chosen chapter or null. */
+  chapters(cards: { title: Loc; topic: Loc; current: boolean; done: boolean }[]): Promise<number | null> {
+    return new Promise((resolve) => {
+      const c = el('div', 'chapter-select');
+      c.append(el('h2', '', UI.chapters));
+      const list = el('div', 'chapter-list');
+      cards.forEach((card, i) => {
+        const b = button(null, () => done(i), 'chapter-card' + (card.current ? ' current' : ''));
+        const head = el('span', 'head');
+        head.append(el('b', '', card.title));
+        if (card.current) head.append(el('span', 'badge', UI.current));
+        if (card.done) head.append(el('span', 'badge done', UI.done));
+        b.append(head, el('span', 'topic', card.topic));
+        list.append(b);
+      });
+      c.append(list, button(UI.back, () => done(null), 'btn'));
+      const done = (v: number | null) => {
+        close();
+        resolve(v);
+      };
+      const close = this.show(c, () => done(null), 'chapter-modal');
+    });
+  }
+
   /** Pause menu. */
   menu(actions: { onResume: () => void; onTitle: () => void }): void {
     const c = el('div', 'stack');
@@ -141,7 +165,8 @@ export class Modals {
     const close = this.show(c, done);
   }
 
-  endCard(title: Loc, text: Loc): Promise<void> {
+  /** End of a chapter. With `next`, a button leads straight into the next chapter (resolves true). */
+  endCard(title: Loc, text: Loc, next?: Loc): Promise<boolean> {
     return new Promise((resolve) => {
       const s = state.data.stats;
       const c = el('div', 'end-card');
@@ -154,13 +179,17 @@ export class Modals {
       row(loc('Beim ersten Versuch richtig', 'Right at the first try'), s.firstTry);
       row(loc('Tipps von Pi', 'Hints from Pi'), s.hints);
       row(loc('Dublonen', 'Doubloons'), state.data.gold);
-      c.append(grid, el('h2', '', UI.toBeContinued));
-      const done = () => {
+      c.append(grid);
+      if (!next) c.append(el('h2', '', UI.toBeContinued));
+      const done = (v: boolean) => {
         close();
-        resolve();
+        resolve(v);
       };
-      c.append(button(UI.backToTitle, done, 'btn primary'));
-      const close = this.show(c, undefined);
+      const btns = el('div', 'row');
+      if (next) btns.append(button(next, () => done(true), 'btn primary'));
+      btns.append(button(UI.backToTitle, () => done(false), next ? 'btn' : 'btn primary'));
+      c.append(btns);
+      const close = this.show(c, undefined, 'end-modal');
     });
   }
 }
@@ -206,8 +235,10 @@ export class Loading {
 }
 
 export interface TitleActions {
-  onContinue: (() => void) | null;
-  onNew: () => void;
+  /** The chapter under the title: where the save (or a chapter link) leads. */
+  chapter: { title: Text; topic: Text };
+  /** Main menu buttons, top to bottom. */
+  menu: { text: Text; onClick: () => void; primary?: boolean }[];
   onCredits: () => void;
   onHelp: () => void;
 }
@@ -222,12 +253,13 @@ export class TitleScreen {
   show(a: TitleActions): void {
     this.el.replaceChildren();
     const col = el('div', 'menu-col');
-    if (a.onContinue) col.append(button(UI.continue, a.onContinue, 'btn primary'));
-    col.append(button(UI.newGame, a.onNew, a.onContinue ? 'btn' : 'btn primary'));
+    for (const m of a.menu) col.append(button(m.text, m.onClick, m.primary ? 'btn primary' : 'btn'));
     const row = el('div', 'bottom-row');
     const langBtn = button(() => (settings.lang === 'de' ? 'English' : 'Deutsch'), () => setLang(settings.lang === 'de' ? 'en' : 'de'), 'btn ghost small');
     row.append(langBtn, button(UI.help, a.onHelp, 'btn ghost small'), button(UI.credits, a.onCredits, 'btn ghost small'));
-    this.el.append(el('h1', '', UI.title), el('div', 'sub', UI.subtitle), el('div', 'part', UI.part1), col, row);
+    const part = el('div', 'part');
+    part.append(el('div', 'part-title', a.chapter.title), el('div', 'part-topic', a.chapter.topic));
+    this.el.append(el('h1', '', UI.title), el('div', 'sub', UI.subtitle), part, col, row);
     this.el.classList.remove('hidden');
   }
 

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { NavGrid } from '../engine/nav';
 import { fbm, noise2 } from './noise';
 
 export interface Blob {
@@ -29,6 +30,8 @@ export interface IslandDef {
   blobs: Blob[];
   hills: Hill[];
   floors: Floor[];
+  /** Deep holes (e.g. a blue hole) that push the ground down to height h. */
+  pits?: Floor[];
   minX: number;
   minZ: number;
   maxX: number;
@@ -58,22 +61,41 @@ export const NULL_ISLAND: IslandDef = {
   grass: true,
 };
 
-const RIFF_C = { x: 130, z: -150 };
-const ringBlobs: Blob[] = Array.from({ length: 10 }, (_, i) => {
-  const a = (i / 10) * Math.PI * 2;
-  return { x: RIFF_C.x + Math.cos(a) * 15, z: RIFF_C.z + Math.sin(a) * 15, r: i === 2 ? 7 : 4.2, wob: 0.6, ph: i };
-});
+export const RIFF_C = { x: 130, z: -150 };
+/** Radius of the atoll's ring of land around the lagoon. */
+export const RIFF_R = 17;
+
+/** World position on Reef Island: angle in degrees (0 = east, 90 = south) and distance from the lagoon's centre. */
+export function riffPolar(deg: number, r: number): { x: number; z: number } {
+  const t = (deg * Math.PI) / 180;
+  return { x: RIFF_C.x + Math.cos(t) * r, z: RIFF_C.z + Math.sin(t) * r };
+}
+
+/** World position from coordinates relative to the lagoon's centre. */
+export const riffLocal = (x: number, z: number): { x: number; z: number } => ({ x: RIFF_C.x + x, z: RIFF_C.z + z });
+
+const riffBlobs: Blob[] = [];
+// the long walkable arc from the reef gate (west) over the north and east to the lagoon entrance (south)
+for (let i = 0; i <= 17; i++) {
+  const a = -152 + (i * 214) / 17;
+  riffBlobs.push({ ...riffPolar(a, RIFF_R + (i % 3 === 1 ? 0.6 : 0)), r: i % 2 ? 4.9 : 4.5, wob: 0.5, ph: i * 1.3 });
+}
+// the wild south-west arc between entrance and reef gate (not reachable)
+for (const a of [118, 135, 152]) riffBlobs.push({ ...riffPolar(a, RIFF_R), r: 4.6, wob: 0.6, ph: a });
+// broader land in the north for Minusbart's powder room hill
+riffBlobs.push({ ...riffLocal(-1, -22.5), r: 5.2, wob: 0.6, ph: 2.2 }, { ...riffLocal(6, -21.5), r: 3.8, wob: 0.4, ph: 4.4 });
 
 export const RIFF_ISLAND: IslandDef = {
   id: 'riff',
-  blobs: ringBlobs,
-  hills: [],
-  floors: [{ x: RIFF_C.x, z: RIFF_C.z, r: 13, h: -1.1 }],
-  minX: RIFF_C.x - 34,
-  minZ: RIFF_C.z - 34,
-  maxX: RIFF_C.x + 34,
-  maxZ: RIFF_C.z + 34,
-  res: 2,
+  blobs: riffBlobs,
+  hills: [{ ...riffLocal(-0.5, -24), h: 4.6, s: 2.5 }],
+  floors: [{ ...RIFF_C, r: 12.5, h: -1.1 }],
+  pits: [{ ...riffLocal(6.5, 0), r: 4.8, h: -10 }],
+  minX: RIFF_C.x - 36,
+  minZ: RIFF_C.z - 36,
+  maxX: RIFF_C.x + 36,
+  maxZ: RIFF_C.z + 36,
+  res: 1.25,
   grass: false,
 };
 
@@ -136,7 +158,27 @@ export function islandHeight(def: IslandDef, x: number, z: number): number {
     const d = Math.hypot(x - f.x, z - f.z);
     if (d < f.r + 4) h = Math.max(h, f.h - smoothstep(f.r, f.r + 4, d) * 4);
   }
+  if (def.pits)
+    for (const p of def.pits) {
+      const d = Math.hypot(x - p.x, z - p.z);
+      if (d < p.r) h = Math.min(h, p.h + (h - p.h) * smoothstep(p.r * 0.45, p.r, d));
+    }
   return h;
+}
+
+/** Walkable ground of an island: dry and not too steep, minus obstacles (0.5 cells). */
+export function islandNav(def: IslandDef, obstacles: { x: number; z: number; r: number }[] = []): NavGrid {
+  const nav = new NavGrid(def.minX, def.minZ, def.maxX - def.minX, def.maxZ - def.minZ, 0.5);
+  nav.fill((x, z) => {
+    const h = islandHeight(def, x, z);
+    if (h < 0.14) return false;
+    const dx = Math.abs(islandHeight(def, x + 0.5, z) - islandHeight(def, x - 0.5, z));
+    const dz = Math.abs(islandHeight(def, x, z + 0.5) - islandHeight(def, x, z - 0.5));
+    return dx < 0.9 && dz < 0.9;
+  });
+  for (const o of obstacles) nav.paintCircle(o.x, o.z, o.r, 0);
+  nav.erode(1);
+  return nav;
 }
 
 function islandAt(x: number, z: number): IslandDef | null {
@@ -196,6 +238,7 @@ export function buildIslandMesh(def: IslandDef): THREE.Mesh {
     const nz2 = noise2(cx * 0.25, cz * 0.25);
     if (h < -0.3) c.copy(C.seabed);
     else if (h < 0.12) c.copy(C.wet);
+    else if (!def.grass && (Math.abs(n.y) < 0.75 || h > 2.6)) c.copy(C.rock);
     else if (!def.grass || L < 4.2 + nz2 * 1.6) c.copy(C.sand).lerp(C.sand2, (nz2 + 1) * 0.35);
     else if (Math.abs(n.y) < 0.82 || h > 4.2) c.copy(C.rock);
     else c.copy(C.grass).lerp(C.grass2, Math.max(0, Math.min(1, (noise2(cx * 0.12, cz * 0.12) + 1) * 0.6)));
@@ -224,7 +267,7 @@ export function buildIslandMesh(def: IslandDef): THREE.Mesh {
   const mat = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.95, metalness: 0 });
   const mesh = new THREE.Mesh(geo, mat);
   mesh.receiveShadow = true;
-  mesh.castShadow = def.id === 'null';
+  mesh.castShadow = def.id !== 'hafen';
   mesh.name = `terrain-${def.id}`;
   return mesh;
 }

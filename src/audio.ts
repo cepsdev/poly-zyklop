@@ -4,7 +4,7 @@ import { settings, saveSettings } from './i18n';
 
 const mtof = (m: number) => 440 * Math.pow(2, (m - 69) / 12);
 
-type Voice = 'poly' | 'pi' | 'tortuga' | 'narrator';
+export type Voice = 'poly' | 'pi' | 'tortuga' | 'egon' | 'oktavia' | 'narrator';
 
 // Calypso loop: 8 bars, steps are 16th notes. [bar, step, midi, durationInSteps]
 const MELODY: [number, number, number, number][] = [
@@ -238,6 +238,61 @@ class AudioEngine {
     notes.forEach((m, i) => this.steel(t + i * 0.13, m, i === notes.length - 1 ? 1.2 : 0.3, 0.35, this.sfxBus));
   }
 
+  /** Wood splintering (the raft breaks up on the coral). */
+  krack(): void {
+    if (!this.ready()) return;
+    const t = this.now;
+    this.noiseBurst(t, 0.12, { vol: 0.5, freq: 1800, q: 0.8 });
+    this.tone(t, 160, 0.25, { type: 'square', vol: 0.1, slideTo: 60 });
+    for (let i = 0; i < 4; i++) this.noiseBurst(t + 0.06 + i * 0.05 + Math.random() * 0.03, 0.05, { vol: 0.25, freq: 2500 + Math.random() * 1500, q: 2 });
+    this.noiseBurst(t + 0.05, 0.6, { vol: 0.15, type: 'lowpass', freq: 600 });
+  }
+
+  /** A cannon shot. */
+  boom(): void {
+    if (!this.ready()) return;
+    const t = this.now;
+    this.tone(t, 90, 0.5, { type: 'sine', vol: 0.6, slideTo: 35 });
+    this.noiseBurst(t, 0.7, { vol: 0.5, type: 'lowpass', freq: 1200, freqTo: 150, q: 0.5 });
+    this.noiseBurst(t, 0.08, { vol: 0.3, type: 'highpass', freq: 2500 });
+  }
+
+  /** A big explosion with falling rubble. */
+  blast(): void {
+    if (!this.ready()) return;
+    const t = this.now;
+    this.tone(t, 70, 1.4, { type: 'sine', vol: 0.7, slideTo: 25 });
+    this.noiseBurst(t, 1.6, { vol: 0.6, type: 'lowpass', freq: 2000, freqTo: 100, q: 0.4 });
+    for (let i = 0; i < 6; i++) this.noiseBurst(t + 0.3 + i * 0.12 + Math.random() * 0.1, 0.15, { vol: 0.15, freq: 300 + Math.random() * 600 });
+  }
+
+  /** Bubbles rising. */
+  bubbles(n = 6): void {
+    if (!this.ready()) return;
+    const t = this.now;
+    for (let i = 0; i < n; i++) {
+      const f = 300 + Math.random() * 500;
+      this.tone(t + i * 0.07 + Math.random() * 0.05, f, 0.08, { vol: 0.12, slideTo: f * 2.2 });
+    }
+  }
+
+  /** Shimmering bells: Madame Oktavia's magic. */
+  magic(): void {
+    if (!this.ready()) return;
+    const t = this.now;
+    [79, 83, 86, 90, 95].forEach((m, i) => this.steel(t + i * 0.06, m, 0.9, 0.12, this.sfxBus));
+    this.noiseBurst(t, 1.2, { vol: 0.05, type: 'highpass', freq: 7000 });
+  }
+
+  /** Metal clank: the crane chain or the diving bell. */
+  clank(): void {
+    if (!this.ready()) return;
+    const t = this.now;
+    this.tone(t, 620, 0.35, { type: 'triangle', vol: 0.12, slideTo: 590 });
+    this.tone(t, 1530, 0.25, { vol: 0.06 });
+    this.noiseBurst(t, 0.04, { vol: 0.2, freq: 4000 });
+  }
+
   /** Talking gibberish, Animal-Crossing style. */
   voice(v: Voice): void {
     if (!this.ready()) return;
@@ -252,6 +307,15 @@ class AudioEngine {
         break;
       case 'tortuga':
         this.tone(t, 95 + r * 30, 0.1, { type: 'triangle', vol: 0.12 });
+        break;
+      case 'egon':
+        // a grumble that rings a little inside the helmet
+        this.tone(t, 170 + r * 50, 0.07, { type: 'sawtooth', vol: 0.035, slideTo: 140 + r * 40 });
+        this.tone(t, 1100 + r * 200, 0.05, { type: 'sine', vol: 0.012 });
+        break;
+      case 'oktavia':
+        this.tone(t, 480 + r * 160, 0.12, { type: 'sine', vol: 0.06, attack: 0.02, slideTo: 380 + r * 260 });
+        this.tone(t, 240 + r * 80, 0.12, { type: 'triangle', vol: 0.025, attack: 0.02 });
         break;
       default:
         this.tone(t, 400 + r * 80, 0.04, { type: 'sine', vol: 0.04 });
@@ -357,4 +421,3 @@ class AudioEngine {
 }
 
 export const audio = new AudioEngine();
-export type { Voice };

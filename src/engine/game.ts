@@ -47,7 +47,8 @@ export class Game {
   private markerT = 1;
   private promptId: string | null = null;
   private hoverKey = '';
-  private titleFocus = new THREE.Vector3(2, 0, -6);
+  /** Camera orbit behind the title screen (each chapter centres it on its island). */
+  titleOrbit = { focus: new THREE.Vector3(2, 0, -6), radius: 62, height: 30 };
 
   constructor(canvas: HTMLCanvasElement) {
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
@@ -109,9 +110,10 @@ export class Game {
     this.hooks.prompt(null);
     this.hooks.hover(null, 0, 0);
     this.cam.setShot(() => {
+      const { focus, radius, height } = this.titleOrbit;
       const a = this.time * 0.035 + 0.6;
-      const pos = new THREE.Vector3(this.titleFocus.x + Math.sin(a) * 62, 30, this.titleFocus.z + Math.cos(a) * 62);
-      return { pos, look: this.titleFocus.clone() };
+      const pos = new THREE.Vector3(focus.x + Math.sin(a) * radius, height, focus.z + Math.cos(a) * radius);
+      return { pos, look: focus.clone() };
     }, true);
   }
 
@@ -260,7 +262,7 @@ export class Game {
     this.pi.update(dt, this.time);
     for (const f of this.updaters) f(dt, this.time);
     this.cam.update(dt);
-    const focus = this.mode === 'title' ? this.titleFocus : this.player.pos;
+    const focus = this.mode === 'title' ? this.titleOrbit.focus : this.player.pos;
     this.world.update(dt, this.time, focus, this.cam.camera.position);
     this.hotspots.update(this.time);
 
