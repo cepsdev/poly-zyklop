@@ -5,7 +5,7 @@ import { clamp, dampAngle, ease, lerp, tween, wait, wrapAngle } from '../engine/
 import { audio } from '../audio';
 import { waveHeight } from '../world/ocean';
 import { RIFF_SPOTS } from '../world/riffLayout';
-import { SHIP_FLOAT, type RiffWorld } from '../world/riff';
+import { SHIP_FLOAT, SHIP_GUNNER as GUNNER, SHIP_HELM as HELM, type RiffWorld } from '../world/riff';
 import { Polyline, type XZ } from './route';
 
 /** Out of the lagoon through the reef gate, then west across the open sea to Pirate Harbour (x east, z south). */
@@ -21,16 +21,13 @@ const ROUTE: XZ[] = [
 ];
 /** ROUTE index where casting off (out through the reef gate) ends and the first leg begins. */
 const CAST_OFF_END = 1;
-/** Deck spots in hull space: Poly at the helm on the quarterdeck, Egon between the two cannons (seen from the port side). */
-const HELM = new THREE.Vector3(0, 3.5, -3.2);
-const GUNNER = new THREE.Vector3(0.5, 2.1, 0.1);
 
 /**
  * The Plus Zwei's voyage to Pirate Harbour: moves the ship along the route, holds its heading while the cannon fires
  * abeam, keeps Poly at the helm and Egon at the cannons and drives a chase camera. The puzzle decides when it moves on.
  */
 export class ShipVoyage {
-  readonly route = new Polyline(ROUTE);
+  readonly route: Polyline;
   /** Arc length where casting off ends, outside the reef gate. */
   readonly castOff: number;
   private s = 0;
@@ -43,13 +40,19 @@ export class ShipVoyage {
   private held = false;
   private turning = false;
   private off: (() => void) | null = null;
-  private hop: { from: THREE.Vector3; k: number } | null = null;
+  /** Poly jumping aboard from `at` (or ashore to `at`), k running from 0 to 1. */
+  private hop: { at: THREE.Vector3; k: number; ashore: boolean } | null = null;
   /** The voyage moves the ship (otherwise someone else does, e.g. the cannon range in the lagoon, and Poly and Egon ride along). */
   private drive = true;
   private readonly tmp = new THREE.Vector3();
 
-  constructor(private game: Game) {
-    this.castOff = this.route.at(CAST_OFF_END);
+  /** By default the voyage from Reef Island to Pirate Harbour; another route (e.g. into the harbour basin) starts sailing at once. */
+  constructor(
+    private game: Game,
+    points: readonly XZ[] = ROUTE,
+  ) {
+    this.route = new Polyline(points);
+    this.castOff = points === ROUTE ? this.route.at(CAST_OFF_END) : 0;
   }
 
   private get riff(): RiffWorld {
@@ -86,7 +89,7 @@ export class ShipVoyage {
     player.face(m.x, m.z);
     await wait(0.35);
     audio.whoosh();
-    this.hop = { from: player.pos.clone(), k: 0 };
+    this.hop = { at: player.pos.clone(), k: 0, ashore: false };
     await tween(
       0.9,
       (k) => {
@@ -139,6 +142,41 @@ export class ShipVoyage {
     this.onRoute = true;
     audio.creak();
     await tween(dur, (k) => (this.s = from + (target - from) * k), ease.inOut);
+  }
+
+  /** Leaves the route and glides into an exact berth (position and heading), e.g. alongside a quay. */
+  async dock(berth: { x: number; z: number; yaw: number }, dur = 2.4): Promise<void> {
+    const x0 = this.x;
+    const z0 = this.z;
+    const h0 = this.heading;
+    const dh = wrapAngle(berth.yaw - h0);
+    this.onRoute = false;
+    this.drive = true;
+    audio.creak();
+    await tween(dur, (k) => {
+      this.x = lerp(x0, berth.x, k);
+      this.z = lerp(z0, berth.z, k);
+      this.heading = h0 + dh * k;
+    });
+  }
+
+  /** Poly jumps from the helm ashore to `to` and the voyage lets go of him (the ship stays where it is). */
+  async disembark(to: THREE.Vector3): Promise<void> {
+    const { player, poly } = this.game;
+    audio.whoosh();
+    this.hop = { at: to.clone(), k: 0, ashore: true };
+    await tween(
+      0.9,
+      (k) => {
+        if (this.hop) this.hop.k = k;
+      },
+      ease.linear,
+    );
+    this.hop = null;
+    this.stop();
+    player.pos.copy(to);
+    poly.root.position.copy(to);
+    audio.plank();
   }
 
   /** Holds the heading where it is: the cannon range sets up its targets abeam to port. */
@@ -206,13 +244,14 @@ export class ShipVoyage {
     const heading = this.drive ? this.heading : ship.rotation.y;
 
     const deck = riff.shipPoint(HELM.x, HELM.y, HELM.z, this.tmp);
-    if (this.hop) {
-      const k = this.hop.k;
-      deck.lerp(this.hop.from, 1 - k);
-      deck.y += Math.sin(k * Math.PI) * 2.5;
+    const hop = this.hop;
+    if (hop) {
+      if (hop.ashore) player.heading = Math.atan2(hop.at.x - deck.x, hop.at.z - deck.z);
+      deck.lerp(hop.at, hop.ashore ? hop.k : 1 - hop.k);
+      deck.y += Math.sin(hop.k * Math.PI) * 2.5;
     }
     player.pos.copy(deck);
-    if (!this.hop) player.heading = heading;
+    if (!hop) player.heading = heading;
     poly.root.position.copy(deck);
     poly.root.rotation.y = player.heading;
     riff.shipPoint(GUNNER.x, GUNNER.y, GUNNER.z, riff.egon.root.position);

@@ -14,7 +14,7 @@ export class NumEntry {
   readonly entry: string[];
   /** Selected field (−1: none). */
   sel = -1;
-  /** 3 × 4 keypad: digits, ± and backspace. */
+  /** Keypad with the digits, ± and backspace: 3 × 4 like a calculator, or flat in two rows (see the constructor). */
   readonly pad = el('div', 'keypad');
   private readonly keys: HTMLButtonElement[] = [];
   private enabled = true;
@@ -23,18 +23,25 @@ export class NumEntry {
   /** ± was pressed on a fresh field: the next digit keeps the sign. */
   private keepSign = false;
 
+  /**
+   * `flat`: the keys in the order 1 … 9 0 ± ⌫ for a low keypad under a 3D scene – two rows of six (or one row on
+   * a phone in landscape, see the CSS).
+   */
   constructor(
     n: number,
     private readonly onEdit: (k: number) => void,
     private readonly maxDigits = 2,
+    flat = false,
   ) {
     this.entry = Array.from({ length: n }, () => '');
-    const keys: [string, () => void, string][] = [
-      ...[7, 8, 9, 4, 5, 6, 1, 2, 3].map((d): [string, () => void, string] => [String(d), () => this.digit(d), '']),
-      ['±', () => this.sign(), ' sign'],
-      ['0', () => this.digit(0), ''],
-      ['⌫', () => this.back(), ' back'],
-    ];
+    type Key = [string, () => void, string];
+    const digit = (d: number): Key => [String(d), () => this.digit(d), ''];
+    const sign: Key = ['±', () => this.sign(), ' sign'];
+    const back: Key = ['⌫', () => this.back(), ' back'];
+    const keys = flat
+      ? [...[1, 2, 3, 4, 5, 6, 7, 8, 9, 0].map(digit), sign, back]
+      : [...[7, 8, 9, 4, 5, 6, 1, 2, 3].map(digit), sign, digit(0), back];
+    this.pad.classList.toggle('flat', flat);
     for (const [label, fn, cls] of keys) {
       const b = button(label, fn, 'btn key' + cls);
       this.keys.push(b);

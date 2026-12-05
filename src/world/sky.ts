@@ -3,6 +3,24 @@ import * as THREE from 'three';
 export const SUN_DIR = new THREE.Vector3(-0.45, 0.75, 0.5).normalize();
 export const HORIZON = new THREE.Color('#cdeffc');
 
+const DAY = {
+  top: new THREE.Color('#2f8fd8'),
+  sky: new THREE.Color('#d4f0ff'),
+  ground: new THREE.Color('#e3c99a'),
+  sun: new THREE.Color('#fff2dc'),
+  cloud: new THREE.Color('#dfefff'),
+  white: new THREE.Color('#ffffff'),
+};
+const DUSK = {
+  top: new THREE.Color('#1c2a5e'),
+  sky: new THREE.Color('#8f96d8'),
+  ground: new THREE.Color('#8a5a44'),
+  sun: new THREE.Color('#ffaa66'),
+  cloud: new THREE.Color('#e89a84'),
+};
+/** The horizon (and fog) at dusk. */
+export const DUSK_HORIZON = new THREE.Color('#f0a27a');
+
 const skyVert = /* glsl */ `
 varying vec3 vDir;
 void main() {
@@ -35,6 +53,7 @@ export class Sky {
   readonly hemi: THREE.HemisphereLight;
   private dome: THREE.Mesh;
   private clouds: THREE.Group;
+  private cloudMat: THREE.MeshStandardMaterial;
 
   constructor(shadowSize: number) {
     this.dome = new THREE.Mesh(
@@ -70,6 +89,7 @@ export class Sky {
 
     this.clouds = new THREE.Group();
     const cloudMat = new THREE.MeshStandardMaterial({ color: '#ffffff', emissive: '#dfefff', emissiveIntensity: 0.45, flatShading: true, roughness: 1, fog: false });
+    this.cloudMat = cloudMat;
     const blob = new THREE.IcosahedronGeometry(1, 0);
     for (let i = 0; i < 16; i++) {
       const c = new THREE.Group();
@@ -99,4 +119,19 @@ export class Sky {
       if (c.position.x > 520) c.position.x -= 1040;
     }
   }
+
+  /** From day (0) to dusk (1): a deep blue sky with an orange horizon, dimmer and warmer light. */
+  setDusk(k: number): void {
+    const u = (this.dome.material as THREE.ShaderMaterial).uniforms;
+    (u.uTop.value as THREE.Color).lerpColors(DAY.top, DUSK.top, k);
+    (u.uHorizon.value as THREE.Color).lerpColors(HORIZON, DUSK_HORIZON, k);
+    this.hemi.color.lerpColors(DAY.sky, DUSK.sky, k);
+    this.hemi.groundColor.lerpColors(DAY.ground, DUSK.ground, k);
+    this.hemi.intensity = THREE.MathUtils.lerp(1.25, 0.7, k);
+    this.sun.color.lerpColors(DAY.sun, DUSK.sun, k);
+    this.sun.intensity = THREE.MathUtils.lerp(2.6, 1.3, k);
+    this.cloudMat.emissive.lerpColors(DAY.cloud, DUSK.cloud, k);
+    this.cloudMat.color.lerpColors(DAY.white, DUSK.cloud, k);
+  }
 }
+

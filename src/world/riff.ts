@@ -20,6 +20,9 @@ export const SHIP_DECK = 2.1;
 /** World y of the ship when floating (the hull sits a little deeper than Kenney's waterline). */
 export const SHIP_FLOAT = -0.35;
 export const SHIP_SUNK = -16;
+/** Deck spots in hull space: Poly at the helm on the quarterdeck, Egon between the two cannons (seen from the port side). */
+export const SHIP_HELM = new THREE.Vector3(0, 3.5, -3.2);
+export const SHIP_GUNNER = new THREE.Vector3(0.5, 2.1, 0.1);
 
 /** Height of the diving bell (world units) and how deep it sits when floating empty. */
 export const BELL_H = 2.4;

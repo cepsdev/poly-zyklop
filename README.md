@@ -7,14 +7,13 @@ Poly, a friendly one-eyed cyclops, lives on a small Caribbean island and wants t
 
 <img width="1916" height="988" alt="image" src="https://github.com/user-attachments/assets/f51624e0-ee50-405a-97a1-4bc324f828b2" />
 
-Two chapters are playable:
+Three chapters are playable:
 
 - **Chapter 1 – Null-Insel (Zero Island):** number line, ordering integers, adding and subtracting
 - **Chapter 2 – Riff-Insel (Reef Island):** subtracting by adding the opposite, brackets, number walls, clever sums, counterexamples
+- **Chapter 3 – Piratenhafen (Pirate Harbour):** credit and debt, the structure of terms, equations by trying and by inverse tasks, working backwards
 
-Island 3, Pirate Harbour, will follow.
-
-**Play online: <https://cepsdev.github.io/poly-zyklop/>** – or go straight to chapter 2: <https://cepsdev.github.io/poly-zyklop/?kapitel=2>
+**Play online: <https://cepsdev.github.io/poly-zyklop/>** – or go straight to chapter 2 (<https://cepsdev.github.io/poly-zyklop/?kapitel=2>) or chapter 3 (<https://cepsdev.github.io/poly-zyklop/?kapitel=3>)
 
 - Runs in the browser on desktop, laptop and iPad (mouse, keyboard or touch)
 - The title screen names the chapter you are in and its topics. **Choose chapter** starts any chapter, for example for a lesson on its topic. A save that already got that far is kept; otherwise a fresh game starts at that chapter (after asking, if there is a save). A link with `?kapitel=N` puts a *Play chapter N* button on the title screen.
@@ -81,9 +80,32 @@ Poly's raft *Plus One* wrecks on a coral off Reef Island, and his hat sinks into
 
 Around the island there are small extra scenes, such as the sign of Egon's diving station, the coral that sank the raft and a look at the boulder in the reef gate.
 
+## Chapter 3: the story and the maths
+
+The *Plus Two* sails into Pirate Harbour, where Captain Minusbeard is already waiting. With him is Ip, his new parrot: "Pi backwards", and he thinks backwards too. Minusbeard hands Poly a bill for the sail, the hat, the cannonballs, the sea chart and the ship. Penny Pelican, landlady of the harbour pub and keeper of the harbour's book of debts, chains the ship to the quay. The Pirate Code says that debtors do not sail, and that a quarrel over a ship is settled by *maths fencing*.
+
+Poly checks the bill, and it turns out to add up to −100 gold, so Minusbeard owes *him*. Then Poly:
+
+1. wins the sabre that Minusbeard pawned, at darts in Penny's pub;
+2. earns a fencing licence from Maestro Espadon, a swordfish;
+3. chases Ip, who snatched his hat, from perch to perch around the harbour;
+4. drives Minusbeard off the end of the plank.
+
+The *Plus Two* is Poly's for good, and the harbour celebrates with Egon's fireworks at dusk. Minusbeard can't resist bragging about his treasure: it lies on the island where everything multiplies, even debts.
+
+| Puzzle | What the player does | LehrplanPLUS (Gymnasium, M5) |
+| --- | --- | --- |
+| **Penny's Book of Debts** – at the pub counter (5 rounds) → the bill is settled | gold coins (+1) and debt notes (−1), where a coin and a note make a zero pair worth 0; find the value of a purse; take debt notes away from a purse that has none by laying down zero pairs first: 2 − (−3) = 5; keep a running balance (paying + x, putting on the slate + (−x), a debt cancelled − (−x), a payout − x); fill in blotted entries like (−4) + x = 3 with the inverse task x = 3 − (−4); find the poorest guest by ordering the balances (absolute value = size of the debt) | 1.2 adding and subtracting shown with credit and debt, the equation a + x = b via the inverse task; 1.1 ordering, absolute value |
+| **Darts for the Sabre** – in Penny's pub (4 rounds) → sabre | the board carries −10 … 10 with opposite numbers exactly opposite each other and the bull's-eye as 0, like a number line folded around zero (with only one eye, Poly never has to close one); add up three darts, opposites first; pick three fields that hit a target total; count down to exactly 0, where a negative dart raises the rest: 9 − (−4) = 13; final against Minusbeard: whoever ends closer to 0 (smaller absolute value) wins | 1.2 sums of several integers, clever order, subtracting negative numbers; 1.1 absolute value |
+| **Espadon's Fencing School** – at the swordfish's pontoon (4 lessons and a practice bout) → fencing licence | a blow is a term, the parry its value; decide whether a term is a sum or a difference: the operation calculated *last* names it, wherever the minus signs are; take a bracket term apart in a calculation tree; turn words into terms and terms into words with the technical terms (addend, minuend, subtrahend; "subtract A from B" means B − A); in the practice bout Espadon attacks with words, and Poly parries with the right comeback | 1.2 structuring terms with brackets using the technical terms, sign vs. operation sign |
+| **Ip's Backwards Riddles** – a hat chase around the harbour, one riddle per perch (5 perches) → Poly's hat | "I think of a number and add 9. I get 3."; solve x + a = b by systematic trying in a table (too big / too small); solve x − a = b and a − x = b with the inverse task and check by substituting – for a − x = b the inverse task is x = a − b, not x = b + a; work two-step riddles backwards by undoing each step; one perch is on the old fort's flagpole, only visible through the telescope on the west shore | 1.2 the equations a + x = b, x − a = b, a − x = b by trying or the inverse task; 3.2 working backwards |
+| **Duel on the Plank** – maths fencing against Captain Minusbeard (finale) | Minusbeard attacks with boasts that hide a maths mistake ("−14 is bigger than 4 – as sure as my beard is a minus!"); Poly parries with the comeback card that has the right maths, or completes a comeback by typing the missing number; mixed review of chapters 1–3 (ordering, subtracting negative numbers, terms, equations, words, sums, debts, brackets); the boards are numbered −3 … 4 like a number line: every right answer drives Minusbeard one board back, a wrong one pushes Poly back, and there is no game over | review of 1.1 and 1.2 |
+
+Once solved, every puzzle can be played again for practice: Penny's book and the darts, Espadon's lessons, Ip's riddles and a rematch on the plank. Around the harbour there are extra scenes, such as the Pirate Code sign with its four articles, Egon on the deck of the *Plus Two* (Minusbeard still owes him twelve years' wages) and the plank waiting over the water.
+
 ## Teaching approach
 
-- Short mini-lessons from Pi and the island's mentors (Grandpa Tortuga, Egon, Madame Oktavia) introduce each new idea.
+- Short mini-lessons from Pi and the island's mentors (Grandpa Tortuga, Egon, Madame Oktavia, Penny Pelican, Maestro Espadon) introduce each new idea.
 - Hints escalate: the first wrong try gives an idea, the second a concrete hint, the third a worked solution. Pi can also be asked for a hint at any time.
 - Wrong answers get feedback that names the typical mistake (wrong side of zero, wrong direction, miscounted).
 - Negative numbers are shown in red and positive numbers in blue.
@@ -96,12 +118,15 @@ Around the island there are small extra scenes, such as the sign of Egon's divin
 src/
   math/        pure task generators, checks, hints and worked solutions (+ unit tests)
   puzzles/     puzzle UIs: pier and cannon range (3D), panel puzzles (ordering, lock,
-               sailing, diving bell, number walls, magic square, prophecies)
-  story/       chapter director, story scripts for Null-Insel and Riff-Insel,
-               optional scenes, mini-lessons, voyages
+               sailing, diving bell, number walls, magic square, prophecies, book of debts,
+               darts, fencing school, backwards riddles, plank duel with comeback cards)
+  story/       chapter director, story scripts for Null-Insel, Riff-Insel and Piratenhafen,
+               optional scenes, mini-lessons, voyages, pub darts, fencing bout, hat chase
   engine/      game loop, camera, player, navigation, hotspots, input, assets
-  world/       procedural islands, ocean, sky, pier, stepping stones, reef gate, props
-  characters/  procedural Poly, Pi, Grandpa Tortuga, Egon and Madame Oktavia
+  world/       procedural islands and harbour town, ocean, sky, pier, stepping stones,
+               reef gate, dartboard, props
+  characters/  procedural Poly, Pi, Ip, Grandpa Tortuga, Egon, Madame Oktavia,
+               Captain Minusbeard, Penny Pelican and Maestro Espadon
   ui/          HUD, dialogues, panels, title and menu screens
   state.ts     save game: story flags, inventory, doubloons, statistics
   audio.ts     procedurally generated music and sound effects
@@ -114,18 +139,19 @@ public/assets/kenney/   Kenney "Pirate Kit" models
 Open the game with `?debug` to expose `game`, `ui`, `story` and `state` on `window`. Then:
 - `story.dbg('pierDone', 'order')` starts a new game with all story flags up to and including the first argument set. It then uses a hotspot (e.g. `'chest'`, `'campfire'`) or plays a scene (`'pier'`, `'order'`, `'lock'`, `'sail'`, `'scout'`, `'arrival'`). Flags in order: `intro`, `metTortuga`, `pierDone`, `tabletSeen`, `orderDone`, `logsTaken`, `bottleRead`, `chestOpen`, `raftBuilt`, `sailed`.
 - The same works for Reef Island, e.g. `story.dbg('bellDone', 'raise')`, and `story.dbg('riff')` starts that chapter from its beginning. Flags in order: `riffIntro`, `metEgon`, `bellDone`, `shipRaised`, `wallDone`, `practiceDone`, `gateOpen`, `magicDone`, `chartFound`, `sailed2`. Scenes: `'dive'`, `'raise'`, `'wall'`, `'cannon'`, `'rock'`, `'okt'`, `'magic'`, `'prophecy'`, `'voyage'`, `'arrival'`; hotspots include `'egon'`, `'powder'`, `'ship'`, `'oktavia'`, `'diveSign'` and `'gateRock'`.
+- Pirate Harbour: `story.dbg('hafen')` starts chapter 3 from its beginning, and e.g. `story.dbg('ledgerDone', 'darts3')` opens the final of the darts. Flags in order: `hafenIntro`, `ledgerDone`, `dartsDone`, `fenceDone`, `licence`, `hatStolen`, `hatBack`, `duelWon`, `hafenDone`. Puzzles take the round to start at: `'ledger0'`–`'ledger4'`, `'darts0'`–`'darts3'`, `'fence0'`–`'fence4'` (4 = the practice bout) and `'riddles0'`–`'riddles4'`. Scenes: `'challenge'`, `'duel'`, `'ending'` (the flags the riddles, the duel and the ending need are set automatically). Hotspots: `'penny'`, `'darts'`, `'espadon'`, `'minusbart'`, `'kodex'`, `'ship'`, `'plank'`, `'lookoutScope'` and, during the hat chase, `'ip'`.
 - `&maxdt=0.25` raises the per-frame time-step cap (default 0.05 s), so slow, software-rendered browsers still run in real time.
 
 Independent of `?debug`, `?seed=123` sets the random seed of a game started with "New game", so the same play-through gets the same tasks.
 
 ## Roadmap (planned)
 
-- **Island 3 – Pirate Harbour:** a ledger of gold and debts, missing-number equations, and an arithmetic sword-fighting duel as the finale.
+- **Chapter 4 – the island where everything multiplies:** multiplying and dividing integers (even debts – and what is minus times minus?).
 - Later chapters: rational numbers and the decimal system.
 
 ## Credits and licences
 
-Everything in this repository except the third-party parts listed below is © 2026 Tomas Prerovsky and released under the [MIT License](LICENSE). That covers the code, the story and dialogue texts, and everything generated in code: Poly, Pi, Grandpa Tortuga, Egon, Madame Oktavia, the islands, water, music and sound effects.
+Everything in this repository except the third-party parts listed below is © 2026 Tomas Prerovsky and released under the [MIT License](LICENSE). That covers the code, the story and dialogue texts, and everything generated in code: Poly, Pi, Ip, Grandpa Tortuga, Egon, Madame Oktavia, Captain Minusbeard, Penny Pelican, Maestro Espadon, the islands, the harbour town, water, music and sound effects.
 
 Third-party parts keep their own licences:
 

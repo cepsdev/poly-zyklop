@@ -35,13 +35,23 @@ export interface HintContent {
  * Gold: 3 = first try without help, 2 = solved before the solution was shown, 1 = after the solution.
  */
 export class TaskTracker<H = Loc> {
+  /** Wrong tries in the current step. */
   wrongs = 0;
   hintsAsked = 0;
   /** Number of hints already revealed. */
   level = 0;
   solutionShown = false;
+  /** Wrong tries in earlier steps of the task: they still count for gold, but no longer climb the ladder. */
+  private earlier = 0;
 
   constructor(private hints: H[]) {}
+
+  /** The task moves on to a step with its own hints (e.g. from working out to throwing): the ladder starts again. */
+  nextStep(): void {
+    this.earlier += this.wrongs;
+    this.wrongs = 0;
+    this.level = 0;
+  }
 
   wrong(): WrongResult<H> {
     this.wrongs++;
@@ -64,7 +74,7 @@ export class TaskTracker<H = Loc> {
 
   /** Books gold and statistics; returns the gold earned. */
   solved(): number {
-    const attempts = this.wrongs + 1;
+    const attempts = this.earlier + this.wrongs + 1;
     const gold = this.solutionShown ? 1 : attempts === 1 && this.hintsAsked === 0 ? 3 : 2;
     state.recordTask({ attempts, hints: this.hintsAsked, solutionShown: this.solutionShown });
     state.addGold(gold);
@@ -98,8 +108,8 @@ export const OFFER_SOLUTION = loc(
 export const SHOW_SOLUTION = loc('Lösung zeigen', 'Show solution');
 export const CONTINUE = loc('Weiter', 'Continue');
 
-/** On small screens the panel body scrolls: bring a new speech bubble into view (its top wins if it is too tall). */
-function revealInPanel(e: HTMLElement): void {
+/** On small screens the panel body scrolls: bring an element into view (its top wins if it is too tall). */
+export function revealInPanel(e: HTMLElement): void {
   const box = e.closest<HTMLElement>('.panel-body');
   if (!box || e.classList.contains('hidden') || box.scrollHeight <= box.clientHeight) return;
   const b = box.getBoundingClientRect();

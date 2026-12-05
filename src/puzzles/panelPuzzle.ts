@@ -24,8 +24,8 @@ import {
 export type EvalResult =
   /** Not a real attempt (e.g. not all fields filled in). */
   | { kind: 'incomplete'; msg: Text }
-  /** Partly right, the task continues (e.g. "now find a counterexample"). */
-  | { kind: 'progress'; msg: Text }
+  /** Partly right, the task continues (e.g. "now find a counterexample"); `step`: a new step with its own hints begins. */
+  | { kind: 'progress'; msg: Text; step?: boolean }
   | { kind: 'ok'; msg?: Text; explain?: HintContent }
   /** instant: skip the hint ladder and show the solution right away (yes/no questions). */
   | { kind: 'wrong'; msg: Text; instant?: boolean };
@@ -34,6 +34,8 @@ export interface TaskApi {
   /** For tasks that are checked right on selection. */
   submit(): void;
   readonly accepting: boolean;
+  /** Hides Pi's hint (when Pi says something else in the task's own bubbles). */
+  hideHint(): void;
 }
 
 export interface PanelTask {
@@ -47,6 +49,7 @@ export interface PanelTask {
   solve(): HintContent | Promise<HintContent>;
   key?(e: KeyboardEvent): boolean;
   checkLabel?: Text;
+  /** No Check button (answers are checked on tap); read again after each progress step, so it may be a getter. */
   hideCheck?: boolean;
   /** Where Pi's hint bubble goes (default: below the content), e.g. a side column next to a tall picture. */
   hintSlot?: HTMLElement;
@@ -62,6 +65,8 @@ export interface PanelRound {
   before?(): Promise<void>;
   /** Scene after the round, e.g. the raft sails on (panel hidden). */
   after?(): Promise<void>;
+  /** New variants after shown solutions until the round is solved (a duel only ends when it is won). */
+  untilSolved?: boolean;
 }
 
 export interface PanelPuzzleOpts {
@@ -69,6 +74,8 @@ export interface PanelPuzzleOpts {
   width?: number;
   rounds: PanelRound[];
   startRound?: number;
+  /** Stop before this round (default: all rounds), e.g. one round per visit; `done` then means this round was reached. */
+  endRound?: number;
   /** One or more classes for the panel box, separated by spaces. */
   className?: string;
   /** Called after each finished round with the round to resume at (for saving). */
@@ -125,8 +132,9 @@ class PanelPuzzle {
     this.offKeys = game.input.pushKeys((e) => this.onKey(e));
     activePuzzle.askPi = () => this.askPi();
     const rounds = this.opts.rounds;
+    const end = Math.min(this.opts.endRound ?? rounds.length, rounds.length);
     let r = this.opts.startRound ?? 0;
-    for (; r < rounds.length; r++) {
+    for (; r < end; r++) {
       const round = rounds[r];
       if (round.before) {
         this.panel.setVisible(false);
@@ -136,6 +144,7 @@ class PanelPuzzle {
       this.panel.setVisible(true);
       let res = await this.play(round.make(false), false);
       if (res === 'solution') res = await this.play(round.make(true), true);
+      while (res === 'solution' && round.untilSolved) res = await this.play(round.make(true), true);
       if (res === 'left') break;
       if (round.after) {
         this.panel.setVisible(false);
@@ -144,7 +153,7 @@ class PanelPuzzle {
       this.opts.onProgress?.(r + 1);
     }
     this.cleanup();
-    return { done: r >= rounds.length, round: r };
+    return { done: r >= end, round: r };
   }
 
   private async play(task: PanelTask, isVariant: boolean): Promise<Outcome> {
@@ -161,6 +170,7 @@ class PanelPuzzle {
     const self = this;
     task.mount(this.panel.content, {
       submit: () => void self.check(),
+      hideHint: () => self.hint.hide(),
       get accepting() {
         return self.accepting;
       },
@@ -209,7 +219,10 @@ class PanelPuzzle {
         return;
       case 'progress':
         audio.correct();
+        if (r.step) tracker.nextStep();
         this.hint.hide();
+        // the next step may be answered differently (a tap instead of the Check button)
+        this.checkBtn.classList.toggle('hidden', !!task.hideCheck);
         this.panel.feedback(r.msg, 'ok');
         this.setBusy(false);
         return;

@@ -109,4 +109,17 @@ export class Ocean {
     this.far.position.x = cam.x;
     this.far.position.z = cam.z;
   }
+
+  /** From day (0) to dusk (1): deeper, darker water. */
+  setDusk(k: number): void {
+    for (const [name, day, dusk] of WATER) (this.uniforms[name].value as THREE.Color).lerpColors(day, dusk, k);
+  }
 }
+
+/** The water's colours by day and at dusk. */
+const WATER: [string, THREE.Color, THREE.Color][] = [
+  ['uDeep', new THREE.Color('#0b5f86'), new THREE.Color('#0d2c52')],
+  ['uMid', new THREE.Color('#1597a8'), new THREE.Color('#1f4e72')],
+  ['uShallow', new THREE.Color('#5fdccb'), new THREE.Color('#4f8890')],
+  ['uFoam', new THREE.Color('#f4fbff'), new THREE.Color('#f3c9b0')],
+];

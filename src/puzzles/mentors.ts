@@ -2,28 +2,38 @@ import { el, type Text } from '../ui/dom';
 import { PiHint, type PuzzleCtx } from './common';
 
 /** The island's mentor who talks next to Pi. */
-export type Npc = 'egon' | 'oktavia';
+export type Npc = 'egon' | 'oktavia' | 'minusbart' | 'ip' | 'penny' | 'espadon';
 export type Who = Npc | 'pi';
 
-const NAMES: Record<Npc, string> = { egon: 'Egon', oktavia: 'Madame Oktavia' };
+const NAMES: Record<Npc, string> = { egon: 'Egon', oktavia: 'Madame Oktavia', minusbart: 'Minusbart', ip: 'Ip', penny: 'Penny', espadon: 'Maestro Espadon' };
 
 /** The mentor (Egon, Madame Oktavia) and Pi talk during demos; the panel's own Pi bubble gives the hints. */
 export class Mentors {
   readonly npc: PiHint;
   readonly pi: PiHint;
+  /** Further characters who chime in (Minusbart at Penny's dartboard). */
+  private readonly others = new Map<Npc, PiHint>();
 
   constructor(
     private ctx: PuzzleCtx,
     npc: Npc = 'egon',
+    ...others: Npc[]
   ) {
     this.npc = new PiHint(ctx.ui.portraits[npc], npc, NAMES[npc]);
     this.pi = new PiHint(ctx.ui.portraits.pi);
+    for (const o of others) this.others.set(o, new PiHint(ctx.ui.portraits[o], o, NAMES[o]));
   }
 
-  /** The speaker's bubble; the other one falls silent. */
+  /** All speech bubbles, in the order they go into a layout. */
+  get els(): HTMLElement[] {
+    return [this.npc.el, ...[...this.others.values()].map((h) => h.el), this.pi.el];
+  }
+
+  /** The speaker's bubble; the others fall silent. */
   private speak(who: Who): PiHint {
-    (who === 'pi' ? this.npc : this.pi).hide();
-    return who === 'pi' ? this.pi : this.npc;
+    const b = who === 'pi' ? this.pi : (this.others.get(who) ?? this.npc);
+    for (const h of [this.npc, this.pi, ...this.others.values()]) if (h !== b) h.hide();
+    return b;
   }
 
   /** A line with a "Continue" button. */
@@ -37,8 +47,7 @@ export class Mentors {
   }
 
   hide(): void {
-    this.npc.hide();
-    this.pi.hide();
+    for (const h of [this.npc, this.pi, ...this.others.values()]) h.hide();
   }
 }
 
@@ -48,7 +57,7 @@ export function diveLayout(content: HTMLElement, main: Element, mentors: Mentors
   const wrap = el('div', 'dive');
   const side = el('div', 'dive-side');
   const slot = el('div', 'dive-hint');
-  side.append(...cards, mentors.npc.el, mentors.pi.el, slot);
+  side.append(...cards, ...mentors.els, slot);
   wrap.append(main, side);
   content.append(wrap);
   return slot;

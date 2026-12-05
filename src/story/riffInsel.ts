@@ -24,6 +24,7 @@ import { runProphecyPuzzle } from '../puzzles/prophecyPuzzle';
 import { runVoyagePuzzle, voyageLeg } from '../puzzles/sail2Puzzle';
 import { cheatOut, type P } from './stage';
 import { Chapter, type ChapterHost } from './chapter';
+import { hatCopy, hatToHead } from './hat';
 import { ShipVoyage } from './shipVoyage';
 import { CannonRange } from './cannonRange';
 import { Polyline } from './route';
@@ -487,44 +488,6 @@ export class RiffStory extends Chapter {
     });
   }
 
-  // ---------- the hat ----------
-
-  /** A free copy of Poly's hat, exactly where the hat is now. */
-  private hatCopy(): THREE.Object3D {
-    const { poly, scene } = this.game;
-    poly.hat.updateWorldMatrix(true, false);
-    const c = poly.hat.clone();
-    poly.hat.matrixWorld.decompose(c.position, c.quaternion, c.scale);
-    c.visible = true;
-    scene.add(c);
-    return c;
-  }
-
-  /** The copy flies onto Poly's head, spinning, and becomes his hat again. */
-  private async hatToHead(c: THREE.Object3D): Promise<void> {
-    const { poly } = this.game;
-    const p0 = c.position.clone();
-    const q0 = c.quaternion.clone();
-    const p1 = new THREE.Vector3();
-    const q1 = new THREE.Quaternion();
-    const s1 = new THREE.Vector3();
-    const spin = new THREE.Quaternion();
-    const up = new THREE.Vector3(0, 1, 0);
-    audio.whoosh();
-    await tween(1.1, (k) => {
-      poly.hat.updateWorldMatrix(true, false);
-      poly.hat.matrixWorld.decompose(p1, q1, s1);
-      c.position.lerpVectors(p0, p1, k);
-      c.position.y += Math.sin(k * Math.PI) * 1.6;
-      spin.setFromAxisAngle(up, (1 - k) * Math.PI * 4);
-      c.quaternion.slerpQuaternions(q0, q1, k).premultiply(spin);
-    });
-    c.removeFromParent();
-    poly.setHat(true);
-    this.ui.dialog.polyHat = true;
-    audio.pickup();
-  }
-
   // ---------- bell & ship ----------
 
   /** The crane swings the bell out of the water onto its parking spot on the jetty. */
@@ -885,7 +848,7 @@ export class RiffStory extends Chapter {
     );
     void tween(1, (k) => (raft.mast.rotation.x = 1.45 * k), ease.in);
 
-    const hat = this.hatCopy();
+    const hat = hatCopy(this.game);
     poly.setHat(false);
     ui.dialog.polyHat = false;
     state.removeItem('hat');
@@ -1163,7 +1126,7 @@ export class RiffStory extends Chapter {
     this.bubbles(x, z, 3.5, 0.5);
     await tween(3.5, (k) => (b.position.y = lerp(y0, -9.5, k)), ease.in);
     await wait(1.2);
-    const hat = this.hatCopy();
+    const hat = hatCopy(this.game);
     hat.rotation.set(0, 0.6, 0);
     const onTop = () => hat.position.set(x, b.position.y + BELL_H, z);
     onTop();
@@ -1183,7 +1146,7 @@ export class RiffStory extends Chapter {
     this.dockTalk();
     game.poly.lookTarget = hat.position;
     await wait(1.2);
-    await this.hatToHead(hat);
+    await hatToHead(this.game, this.ui, hat);
     game.poly.lookTarget = this.egonHead();
     state.addItem('hat');
     await ui.modals.itemFound('hat', loc('Zurückgeholt!', 'Got it back!'));
@@ -1711,17 +1674,24 @@ export class RiffStory extends Chapter {
       'And so Poly, Pi and Egon reached Pirate Harbour. But someone was already waiting for them there: Captain Minusbeard …',
     );
     state.setFlag('sailed2');
+    state.data.island = 'hafen';
     state.data.pos = null;
     state.save();
-    await ui.modals.endCard(
+    const next = await ui.modals.endCard(
       loc('Kapitel 2 geschafft!', 'Chapter 2 complete!'),
       loc(
         'Poly hat mit Egons Taucherglocke seinen Hut zurückgeholt, die „Minus Zwei“ gehoben und zur „Plus Zwei“ getauft, Minusbarts Pulverkammer geknackt, das Riff-Tor freigeschossen und Madame Oktavias Seekarte gewonnen. Du kannst jetzt sicher mit ganzen Zahlen rechnen – auch mit Klammern und Gegenzahlen!',
         'Poly got his hat back with Egon’s diving bell, raised the “Minus Two” and renamed her the “Plus Two”, cracked Minusbeard’s powder room, blasted the reef gate open and won Madame Oktavia’s sea chart. You can now calculate confidently with integers – brackets and opposite numbers included!',
       ),
+      loc('Weiter zu Kapitel 3', 'On to chapter 3'),
     );
     await ui.fade.to(1, 0.8);
-    location.reload();
+    if (!next) {
+      location.reload();
+      return;
+    }
+    this.voyage.stop();
+    await this.host.enter('hafen', false);
   }
 
   // ---------- Pi's help and things to look at ----------

@@ -3,7 +3,7 @@ import { randomSeed } from './math/rng';
 
 const SAVE_KEY = 'poly-zyklop-save-v1';
 
-export type ItemId = 'bottle' | 'rope' | 'logs' | 'sail' | 'hat' | 'cannonballs' | 'chart';
+export type ItemId = 'bottle' | 'rope' | 'logs' | 'sail' | 'hat' | 'cannonballs' | 'chart' | 'bill' | 'sabre' | 'licence';
 export type IslandId = 'null' | 'riff' | 'hafen';
 
 export const ITEMS: Record<ItemId, { icon: string; name: Loc; desc: Loc }> = {
@@ -25,6 +25,17 @@ export const ITEMS: Record<ItemId, { icon: string; name: Loc; desc: Loc }> = {
     icon: '🗺️',
     name: loc('Seekarte', 'Sea chart'),
     desc: loc('Käpt’n Minusbarts Karte – der Weg zum Piratenhafen.', 'Captain Minusbeard’s chart – the way to Pirate Harbour.'),
+  },
+  bill: {
+    icon: '🧾',
+    name: loc('Rechnung', 'Bill'),
+    desc: loc('Käpt’n Minusbarts Rechnung – voller Vorzeichenfehler.', 'Captain Minusbeard’s bill – full of sign mistakes.'),
+  },
+  sabre: { icon: '🗡️', name: loc('Säbel', 'Sabre'), desc: loc('Minusbarts Säbel, beim Dartspiel gewonnen.', 'Minusbeard’s sabre, won at darts.') },
+  licence: {
+    icon: '📜',
+    name: loc('Fechtlizenz', 'Fencing licence'),
+    desc: loc('Von Maestro Espadon unterschrieben: Poly darf rechenfechten.', 'Signed by Maestro Espadon: Poly may fight a maths duel.'),
   },
 };
 
@@ -97,6 +108,11 @@ class GameState {
       // Part 1 ended on Null-Insel; with chapter 2 those players continue on Reef Island.
       if (parsed.v === 1 && d.flags.sailed && d.island === 'null') {
         d.island = 'riff';
+        d.pos = null;
+      }
+      // Chapter 2 ended at sea; with chapter 3 those players continue in Pirate Harbour.
+      if (d.flags.sailed2 && d.island === 'riff') {
+        d.island = 'hafen';
         d.pos = null;
       }
       return d;

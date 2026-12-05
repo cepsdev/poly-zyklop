@@ -49,4 +49,13 @@ export const ITEM_ICONS: Record<ItemId, string> = {
   chart: svg(
     '<path d="M6 13l15-5 22 6 15-5v43l-15 5-22-6-15 5z" fill="#f1dfb0" stroke="#8a6a35" stroke-width="3" stroke-linejoin="round"/><path d="M21 8v43M43 14v43" stroke="#c9ad74" stroke-width="2"/><path d="M13 44c6-4 8-14 16-14s10 6 16 2" stroke="#7a5525" stroke-width="2.5" fill="none" stroke-dasharray="4 3"/><circle cx="13" cy="44" r="3.5" fill="#2e9d4f"/><path d="M41 22l9 9M50 22l-9 9" stroke="#c0392b" stroke-width="4.5" stroke-linecap="round"/>',
   ),
+  bill: svg(
+    '<path d="M12 4h40v54l-6.7-4-6.6 4-6.7-4-6.7 4-6.6-4-6.7 4z" fill="#fbf3dc" stroke="#8a6a35" stroke-width="3" stroke-linejoin="round"/><path d="M18 14h18M18 23h14M18 32h16M18 41h12" stroke="#8a6a35" stroke-width="2.5" stroke-linecap="round"/><path d="M41 14h6M44 11v6M41 32h6" stroke="#c0392b" stroke-width="3" stroke-linecap="round"/><ellipse cx="44" cy="32" rx="7" ry="5.5" fill="none" stroke="#c0392b" stroke-width="2"/><path d="M40 43h7" stroke="#c0392b" stroke-width="3" stroke-linecap="round"/>',
+  ),
+  sabre: svg(
+    '<path d="M17 46Q42 32 59 4Q52 34 21 51z" fill="#e3e9f0" stroke="#6b7886" stroke-width="2.5" stroke-linejoin="round"/><path d="M15 51L6 60" stroke="#5a3417" stroke-width="6" stroke-linecap="round"/><path d="M10 43l13 13" stroke="#d9a63a" stroke-width="5" stroke-linecap="round"/><path d="M10 43q-7 9-2 16" stroke="#d9a63a" stroke-width="3" fill="none" stroke-linecap="round"/><circle cx="6" cy="60" r="3" fill="#d9a63a"/>',
+  ),
+  licence: svg(
+    '<rect x="11" y="10" width="42" height="42" rx="3" fill="#f6e7bf" stroke="#8a6a35" stroke-width="3"/><path d="M8 6h48a4 4 0 0 1 0 8H8a4 4 0 0 1 0-8z" fill="#e8d29a" stroke="#8a6a35" stroke-width="3"/><path d="M18 24h28M18 31h22M18 38h12" stroke="#8a6a35" stroke-width="2.5" stroke-linecap="round"/><path d="M37 52l-3 10 7-4 7 4-3-10" fill="#c0392b"/><circle cx="41" cy="47" r="8" fill="#c0392b" stroke="#7d1414" stroke-width="2"/><path d="M37 47h8" stroke="#f6e7bf" stroke-width="2" stroke-linecap="round"/>',
+  ),
 };

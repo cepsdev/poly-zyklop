@@ -2,9 +2,28 @@ import * as THREE from 'three';
 import { tween, ease } from '../engine/tween';
 import { ball, mat, mesh, pivot } from './parts';
 
+/** Feathers and quirks: Pi by default; Ip (Pi backwards) swaps the colours, the patch side and his crest. */
+export interface ParrotLook {
+  name: string;
+  body: string;
+  wing: string;
+  chest: string;
+  /** −1: patch over the left eye (Pi), +1: over the right one. */
+  patch: -1 | 1;
+  /** The crest leans forward over the beak instead of back. */
+  crestForward: boolean;
+  /** Flies tail first. */
+  backwards: boolean;
+}
+
+export const PI_LOOK: ParrotLook = { name: 'pi', body: '#e0322b', wing: '#2f6fd6', chest: '#f6c73b', patch: -1, crestForward: false, backwards: false };
+export const IP_LOOK: ParrotLook = { name: 'ip', body: '#2f6fd6', wing: '#e0322b', chest: '#7fd34e', patch: 1, crestForward: true, backwards: true };
+
 /** Pi, the know-it-all parrot with an eye patch (he has two eyes, but style matters). */
 export class Parrot {
   readonly root = new THREE.Group();
+  /** Things he carries (a stolen hat) hang from here, between his feet. */
+  readonly claws = new THREE.Group();
   talking = false;
   private inner = new THREE.Group();
   private head: THREE.Group;
@@ -16,11 +35,15 @@ export class Parrot {
   private tiltT = 0;
   private tilt = 0;
 
-  constructor(private scene: THREE.Scene) {
-    const red = mat('#e0322b');
-    const blue = mat('#2f6fd6');
-    const yellow = mat('#f6c73b');
-    this.root.name = 'pi';
+  constructor(
+    private scene: THREE.Scene,
+    private look: ParrotLook = PI_LOOK,
+  ) {
+    const red = mat(look.body);
+    const blue = mat(look.wing);
+    const yellow = mat(look.chest);
+    const ps = look.patch;
+    this.root.name = look.name;
     this.root.add(this.inner);
     this.inner.scale.setScalar(1.25);
 
@@ -55,23 +78,26 @@ export class Parrot {
     this.beakLow = mesh(new THREE.ConeGeometry(0.035, 0.07, 8), mat('#555555'), 0, -0.05, 0.1);
     this.beakLow.rotation.x = Math.PI / 2 + 0.3;
     this.head.add(this.beakLow);
-    // right eye
-    this.head.add(ball(0.035, mat('#ffffff'), 0.075, 0.03, 0.08, 1, 1, 1, 10));
-    this.head.add(ball(0.018, mat('#111111'), 0.085, 0.035, 0.105, 1, 1, 1, 8));
-    // eye patch over the left eye
-    const patch = mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.015, 12), mat('#141414'), -0.075, 0.03, 0.085);
-    patch.rotation.set(Math.PI / 2, 0, -0.75);
+    // the open eye
+    this.head.add(ball(0.035, mat('#ffffff'), -ps * 0.075, 0.03, 0.08, 1, 1, 1, 10));
+    this.head.add(ball(0.018, mat('#111111'), -ps * 0.085, 0.035, 0.105, 1, 1, 1, 8));
+    // eye patch over the other one
+    const patch = mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.015, 12), mat('#141414'), ps * 0.075, 0.03, 0.085);
+    patch.rotation.set(Math.PI / 2, 0, ps * 0.75);
     this.head.add(patch);
     const band = mesh(new THREE.TorusGeometry(0.122, 0.008, 4, 24), mat('#141414'));
-    band.rotation.set(0.4, 0.75, 0.3);
+    band.rotation.set(0.4, -ps * 0.75, -ps * 0.3);
     this.head.add(band);
     // crest
+    const cf = look.crestForward ? -1 : 1;
     for (let i = 0; i < 3; i++) {
-      const c = mesh(new THREE.ConeGeometry(0.025, 0.12, 6), i === 1 ? yellow : red, 0, 0.12, -0.03 - i * 0.04);
-      c.rotation.x = -0.5 - i * 0.25;
+      const c = mesh(new THREE.ConeGeometry(0.025, 0.12, 6), i === 1 ? yellow : red, 0, 0.12, cf * (-0.03 - i * 0.04));
+      c.rotation.x = cf * (-0.5 - i * 0.25);
       this.head.add(c);
     }
     for (const s of [-1, 1]) this.inner.add(ball(0.03, mat('#f0a030'), s * 0.05, 0.02, 0.02, 1, 0.6, 1.4, 8));
+    this.claws.position.set(0, 0, 0.02);
+    this.inner.add(this.claws);
   }
 
   perchOn(anchor: THREE.Object3D, y = 0): void {
@@ -94,7 +120,8 @@ export class Parrot {
         p.y += Math.sin(k * Math.PI) * Math.max(2, from.distanceTo(to) * 0.25);
         const dx = p.x - prev.x;
         const dz = p.z - prev.z;
-        if (dx * dx + dz * dz > 1e-6) this.root.rotation.y = Math.atan2(dx, dz);
+        const b = this.look.backwards ? -1 : 1;
+        if (dx * dx + dz * dz > 1e-6) this.root.rotation.y = Math.atan2(b * dx, b * dz);
         this.root.position.copy(p);
         prev.copy(p);
       },
@@ -113,8 +140,8 @@ export class Parrot {
       const f = Math.sin(time * 26);
       this.wingL.rotation.set(0, 0, -0.6 - f * 0.9);
       this.wingR.rotation.set(0, 0, 0.6 + f * 0.9);
-      this.inner.rotation.x = 0.5;
-      this.head.rotation.x = -0.4;
+      this.inner.rotation.x = this.look.backwards ? -0.35 : 0.5;
+      this.head.rotation.x = this.look.backwards ? 0.25 : -0.4;
       return;
     }
     this.inner.rotation.x = 0;

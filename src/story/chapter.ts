@@ -9,8 +9,8 @@ import type { PuzzleCtx } from '../puzzles/common';
 import { Stage } from './stage';
 
 /** Islands with a playable chapter, in story order. */
-export type ChapterIsland = 'null' | 'riff';
-export const CHAPTER_ORDER: ChapterIsland[] = ['null', 'riff'];
+export type ChapterIsland = 'null' | 'riff' | 'hafen';
+export const CHAPTER_ORDER: ChapterIsland[] = ['null', 'riff', 'hafen'];
 
 /** What a chapter may ask of the director. */
 export interface ChapterHost {
@@ -26,6 +26,19 @@ export const BOTTLE_NOTE = loc(
   'To the honest finder!\n\nIn my chest on the beach, right next to my good old *Minus One*, you will find my *sail* and my *best hat*.\n\nThe chest has a *combination lock*. You have to *work out* the numbers – guessing is pointless!\n\nI am off now – backwards around the world. See you!\n\nP.S. My parrot Pi knows everything. So he claims.',
 );
 export const MINUSBART = loc('Käpt’n Minusbart', 'Captain Minusbeard');
+
+/** Minusbeard's bill (chapter 3): Poly's "debts" are right, the total and what follows from it are not. */
+export const BILL_NOTE = loc(
+  'RECHNUNG für Poly, den Zyklopen\n\nMein Segel: −12 Gold\nMein bester Hut: −20 Gold\nMeine Kanonenkugeln: −15 Gold\nMeine Seekarte: −8 Gold\nMein Schiff *Minus Zwei*: −45 Gold\n\nSumme: *+100 Gold*\n\nDu schuldest mir also *−100 Gold*. Zahlbar sofort!',
+  'BILL for Poly the Cyclops\n\nMy sail: −12 gold\nMy best hat: −20 gold\nMy cannonballs: −15 gold\nMy sea chart: −8 gold\nMy ship *Minus Two*: −45 gold\n\nTotal: *+100 gold*\n\nSo you owe me *−100 gold*. Payable at once!',
+);
+
+/** Maestro Espadon's fencing licence (chapter 3). */
+export const LICENCE_NOTE = loc(
+  'FECHTLIZENZ\n\nHiermit wird bescheinigt: *Poly, Zyklop,* erkennt Summen und Differenzen, liest Klammern und übersetzt Worte in Terme.\n\nEr darf nach dem Piratenkodex *rechenfechten*.',
+  'FENCING LICENCE\n\nThis is to certify that *Poly the Cyclops* tells sums from differences, reads brackets and turns words into terms.\n\nUnder the Pirate Code he may fight *maths duels*.',
+);
+export const ESPADON = loc('Maestro Espadon', 'Maestro Espadon');
 
 /** One chapter of the story, played on one island. */
 export abstract class Chapter {
@@ -101,6 +114,21 @@ export abstract class Chapter {
           'Minusbeard’s chart! Pirate Harbour lies far to the *north-west*.',
         );
         await st.say('pi', 'Hoffentlich hat er die Karte nicht auch rückwärts gezeichnet.', 'Let’s hope he didn’t draw the chart backwards too.');
+        break;
+      case 'bill':
+        await this.ui.dialog.say('note', BILL_NOTE, { sig: tr(MINUSBART) });
+        await st.say(
+          'pi',
+          'Fünf Schulden – und als Summe ein *Plus*? Und wer −100 Gold schuldet, der *bekommt* eigentlich 100 Gold!',
+          'Five debts – and a *plus* as the total? And anyone who owes −100 gold actually *gets* 100 gold!',
+        );
+        break;
+      case 'sabre':
+        await st.say('poly', 'Minusbarts Säbel – beim Dartspiel gewonnen!', 'Minusbeard’s sabre – won at darts!');
+        await st.say('pi', 'Pass bloß auf dein Auge auf, Großer. Du hast nur eins.', 'Mind your eye, big fella. You’ve only got one.');
+        break;
+      case 'licence':
+        await this.ui.dialog.say('note', LICENCE_NOTE, { sig: tr(ESPADON) });
         break;
     }
   }

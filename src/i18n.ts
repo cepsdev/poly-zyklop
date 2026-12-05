@@ -103,7 +103,7 @@ export const UI = {
     'Walk: click/tap anywhere – or W A S D / arrow keys.\nUse/talk: click on things and characters – or press E, Space or Enter when close.\nDialogues: click, tap or Space.\nPi (the parrot) helps you any time: parrot button or the H key.\nMenu: Esc.',
   ),
   creditsText: loc(
-    'Idee & Mathe-Didaktik: für die 5. Jahrgangsstufe am bayerischen Gymnasium (LehrplanPLUS M5 1.1 / 1.2).\n3D-Modelle (Schiffe, Palmen, Truhe …): „Pirate Kit“ von Kenney (www.kenney.nl), Lizenz CC0.\nPoly, Pi, Opa Tortuga, Egon, Madame Oktavia, die Inseln, Wasser, Musik und Geräusche werden im Programmcode erzeugt.\nTechnik: three.js, TypeScript, Vite.',
-    'Concept & maths didactics: for year 5 at Bavarian Gymnasium (LehrplanPLUS M5 1.1 / 1.2).\n3D models (ships, palms, chest …): “Pirate Kit” by Kenney (www.kenney.nl), CC0 licence.\nPoly, Pi, Grandpa Tortuga, Egon, Madame Oktavia, the islands, water, music and sounds are generated in code.\nTech: three.js, TypeScript, Vite.',
+    'Idee & Mathe-Didaktik: für die 5. Jahrgangsstufe am bayerischen Gymnasium (LehrplanPLUS M5 1.1 / 1.2).\n3D-Modelle (Schiffe, Palmen, Truhe …): „Pirate Kit“ von Kenney (www.kenney.nl), Lizenz CC0.\nPoly, Pi, Opa Tortuga, Egon, Madame Oktavia, Käpt’n Minusbart, Ip, Penny Pelikan, Maestro Espadon, die Inseln, Wasser, Musik und Geräusche werden im Programmcode erzeugt.\nTechnik: three.js, TypeScript, Vite.',
+    'Concept & maths didactics: for year 5 at Bavarian Gymnasium (LehrplanPLUS M5 1.1 / 1.2).\n3D models (ships, palms, chest …): “Pirate Kit” by Kenney (www.kenney.nl), CC0 licence.\nPoly, Pi, Grandpa Tortuga, Egon, Madame Oktavia, Captain Minusbeard, Ip, Penny Pelican, Maestro Espadon, the islands, water, music and sounds are generated in code.\nTech: three.js, TypeScript, Vite.',
   ),
 };

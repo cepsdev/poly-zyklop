@@ -5,7 +5,7 @@ import type { Input } from '../engine/input';
 import { button, clear, el, escapeHtml, nbspMath, setText } from './dom';
 import { IS_TOUCH } from '../engine/game';
 
-export type Speaker = 'poly' | 'pi' | 'tortuga' | 'egon' | 'oktavia' | 'narrator' | 'note';
+export type Speaker = 'poly' | 'pi' | 'tortuga' | 'egon' | 'oktavia' | 'minusbart' | 'ip' | 'penny' | 'espadon' | 'narrator' | 'note';
 
 const SPEAKERS: Record<Speaker, { name: Loc | null; color: string; voice: Voice | null }> = {
   poly: { name: { de: 'Poly', en: 'Poly' }, color: '#3f8a4f', voice: 'poly' },
@@ -13,6 +13,10 @@ const SPEAKERS: Record<Speaker, { name: Loc | null; color: string; voice: Voice 
   tortuga: { name: { de: 'Opa Tortuga', en: 'Grandpa Tortuga' }, color: '#5f7f33', voice: 'tortuga' },
   egon: { name: { de: 'Egon', en: 'Egon' }, color: '#b8582c', voice: 'egon' },
   oktavia: { name: { de: 'Madame Oktavia', en: 'Madame Oktavia' }, color: '#7d3c98', voice: 'oktavia' },
+  minusbart: { name: { de: 'Käpt’n Minusbart', en: 'Captain Minusbeard' }, color: '#a3262a', voice: 'minusbart' },
+  ip: { name: { de: 'Ip', en: 'Ip' }, color: '#2f6fd6', voice: 'ip' },
+  penny: { name: { de: 'Penny Pelikan', en: 'Penny Pelican' }, color: '#1d7f7a', voice: 'penny' },
+  espadon: { name: { de: 'Maestro Espadon', en: 'Maestro Espadon' }, color: '#22385e', voice: 'espadon' },
   narrator: { name: null, color: '#333', voice: 'narrator' },
   note: { name: null, color: '#333', voice: null },
 };

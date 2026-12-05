@@ -65,7 +65,16 @@ export interface DebrisOpts {
   gravity?: number;
 }
 
-/** Small particle effects (smoke, splinters, spray, foam rings, flashes) running on game time. */
+export interface SparkOpts {
+  n?: number;
+  colors?: string[];
+  size?: number;
+  speed?: number;
+  life?: number;
+  gravity?: number;
+}
+
+/** Small particle effects (smoke, splinters, spray, foam rings, flashes, sparks) running on game time. */
 export class Fx {
   readonly group = new THREE.Group();
   private parts: Part[] = [];
@@ -172,6 +181,17 @@ export class Fx {
     this.spray(p, Math.round(10 + 10 * size), 3 + 2.5 * size, 0.06 + 0.05 * size);
     this.ring(p, 0.8 * size + 0.3, 1.2);
     this.ring(p, 0.45 * size + 0.2, 0.8);
+  }
+
+  /** Glowing sparks bursting out in all directions, slowly sinking and fading (fireworks). */
+  sparks(at: THREE.Vector3, o: SparkOpts = {}): void {
+    const { n = 40, colors = ['#fff1b8'], size = 0.12, speed = 8, life = 1.6, gravity = 2.5 } = o;
+    for (let i = 0; i < n; i++) {
+      const m = new THREE.MeshBasicMaterial({ color: colors[i % colors.length], transparent: true, opacity: 1, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false });
+      const vel = randomDir(0).multiplyScalar(speed * rnd(0.75, 1));
+      const s = size * rnd(0.7, 1.3);
+      this.add({ obj: new THREE.Mesh(DROP, m), vel, spin: new THREE.Vector3(), life: life * rnd(0.8, 1.2), s0: s, s1: s * 0.5, gravity, drag: 1.2, fade: 1, floor: -Infinity, plop: false }, at);
+    }
   }
 
   /** Bright flash of a shot or an explosion. */

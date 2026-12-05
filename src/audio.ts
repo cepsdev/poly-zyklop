@@ -4,7 +4,7 @@ import { settings, saveSettings } from './i18n';
 
 const mtof = (m: number) => 440 * Math.pow(2, (m - 69) / 12);
 
-export type Voice = 'poly' | 'pi' | 'tortuga' | 'egon' | 'oktavia' | 'narrator';
+export type Voice = 'poly' | 'pi' | 'tortuga' | 'egon' | 'oktavia' | 'minusbart' | 'ip' | 'penny' | 'espadon' | 'narrator';
 
 // Calypso loop: 8 bars, steps are 16th notes. [bar, step, midi, durationInSteps]
 const MELODY: [number, number, number, number][] = [
@@ -231,6 +231,20 @@ class AudioEngine {
     this.noiseBurst(this.now, 0.5, { vol: 0.2, freq: 300, freqTo: 3000, q: 1.5 });
   }
 
+  /** A dart cutting through the air. */
+  swish(): void {
+    if (!this.ready()) return;
+    this.noiseBurst(this.now, 0.22, { vol: 0.1, freq: 1400, freqTo: 4200, q: 2.2 });
+  }
+
+  /** A dart thudding into the board. */
+  dart(): void {
+    if (!this.ready()) return;
+    const t = this.now;
+    this.noiseBurst(t, 0.05, { vol: 0.22, type: 'lowpass', freq: 1600 });
+    this.tone(t, 260, 0.08, { type: 'triangle', vol: 0.22, slideTo: 150 });
+  }
+
   fanfare(): void {
     if (!this.ready()) return;
     const t = this.now;
@@ -264,6 +278,23 @@ class AudioEngine {
     this.tone(t, 70, 1.4, { type: 'sine', vol: 0.7, slideTo: 25 });
     this.noiseBurst(t, 1.6, { vol: 0.6, type: 'lowpass', freq: 2000, freqTo: 100, q: 0.4 });
     for (let i = 0; i < 6; i++) this.noiseBurst(t + 0.3 + i * 0.12 + Math.random() * 0.1, 0.15, { vol: 0.15, freq: 300 + Math.random() * 600 });
+  }
+
+  /** A firework rocket whistling up. */
+  rocket(): void {
+    if (!this.ready()) return;
+    const t = this.now;
+    this.noiseBurst(t, 1, { vol: 0.07, freq: 900, freqTo: 3600, q: 3 });
+    this.tone(t, 1100, 1, { vol: 0.03, slideTo: 2600, attack: 0.25 });
+  }
+
+  /** A firework bursting, with crackling sparks. */
+  firework(): void {
+    if (!this.ready()) return;
+    const t = this.now;
+    this.tone(t, 110, 0.45, { vol: 0.35, slideTo: 40 });
+    this.noiseBurst(t, 0.5, { vol: 0.3, type: 'lowpass', freq: 1500, freqTo: 200, q: 0.5 });
+    for (let i = 0; i < 10; i++) this.noiseBurst(t + 0.25 + i * 0.07 + Math.random() * 0.05, 0.03, { vol: 0.08, type: 'highpass', freq: 3000 + Math.random() * 3000 });
   }
 
   /** Bubbles rising. */
@@ -316,6 +347,25 @@ class AudioEngine {
       case 'oktavia':
         this.tone(t, 480 + r * 160, 0.12, { type: 'sine', vol: 0.06, attack: 0.02, slideTo: 380 + r * 260 });
         this.tone(t, 240 + r * 80, 0.12, { type: 'triangle', vol: 0.025, attack: 0.02 });
+        break;
+      case 'minusbart':
+        // a gruff growl that falls away, a bit of rasp on top
+        this.tone(t, 135 + r * 55, 0.09, { type: 'square', vol: 0.04, slideTo: 100 + r * 25 });
+        this.noiseBurst(t, 0.05, { vol: 0.035, freq: 900 });
+        break;
+      case 'ip':
+        // Pi backwards: the squawk slides down instead of up
+        this.tone(t, 1300 + r * 300, 0.05, { type: 'sawtooth', vol: 0.03, slideTo: 800 + r * 200 });
+        break;
+      case 'penny':
+        // warm and a little nasal (it all comes through the pouch)
+        this.tone(t, 320 + r * 120, 0.07, { type: 'triangle', vol: 0.08, slideTo: 380 + r * 120 });
+        this.tone(t, 640 + r * 240, 0.07, { type: 'square', vol: 0.012 });
+        break;
+      case 'espadon':
+        // a haughty rising tone, now and then a bubble
+        this.tone(t, 250 + r * 90, 0.1, { type: 'triangle', vol: 0.08, attack: 0.015, slideTo: 330 + r * 70 });
+        if (r < 0.25) this.tone(t + 0.05, 1500, 0.04, { type: 'sine', vol: 0.02, slideTo: 2300 });
         break;
       default:
         this.tone(t, 400 + r * 80, 0.04, { type: 'sine', vol: 0.04 });

@@ -6,6 +6,7 @@ import { activePuzzle } from '../puzzles/common';
 import { CHAPTER_ORDER, type Chapter, type ChapterHost, type ChapterIsland } from './chapter';
 import { NullStory } from './nullInsel';
 import { RiffStory } from './riffInsel';
+import { HafenStory } from './hafenStory';
 
 export interface ChapterInfo {
   island: ChapterIsland;
@@ -30,11 +31,19 @@ export const CHAPTERS: ChapterInfo[] = [
       'Subtracting the opposite, brackets, number walls, clever sums, counterexamples',
     ),
   },
+  {
+    island: 'hafen',
+    title: loc('Kapitel 3: Der Piratenhafen', 'Chapter 3: Pirate Harbour'),
+    topic: loc(
+      'Guthaben und Schulden, Terme gliedern, Gleichungen durch Probieren und Umkehraufgaben',
+      'Credit and debt, the structure of terms, equations by trying and by inverse tasks',
+    ),
+  },
 ];
 
-/** The chapter of a save (Pirate Harbour has none yet). */
+/** The chapter of a save. */
 export function chapterOf(d: SaveData | null): ChapterIsland {
-  return d?.island === 'riff' ? 'riff' : 'null';
+  return d?.island === 'riff' || d?.island === 'hafen' ? d.island : 'null';
 }
 
 /**
@@ -50,7 +59,7 @@ export class Director implements ChapterHost {
     private game: Game,
     private ui: UI,
   ) {
-    this.chapters = { null: new NullStory(game, ui, this), riff: new RiffStory(game, ui, this) };
+    this.chapters = { null: new NullStory(game, ui, this), riff: new RiffStory(game, ui, this), hafen: new HafenStory(game, ui, this) };
     this.active = this.chapters.null;
     ui.dialog.onSpeak = (who, on) => {
       if (who === 'poly') game.poly.talking = on;
@@ -67,6 +76,8 @@ export class Director implements ChapterHost {
   private select(island: ChapterIsland): Chapter {
     this.active = this.chapters[island];
     this.game.world.setIsland(island);
+    // only the harbour chapter knows about the sabre (it puts it back on Poly's belt)
+    this.game.poly.setSabre('none');
     return this.active;
   }
 

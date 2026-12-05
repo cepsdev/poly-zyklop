@@ -7,17 +7,19 @@ import { NumberPier, PIER } from './pier';
 import { SteppingStones } from './stones';
 import { makeCampfire, makeLogPile, makeRaft, makeSign, makeTablet, makeTelescope, shadow, type Raft } from './props';
 import { Ocean, waveHeight } from './ocean';
-import { Sky, SUN_DIR, HORIZON } from './sky';
+import { Sky, SUN_DIR, HORIZON, DUSK_HORIZON } from './sky';
 import { HAFEN_ISLAND, NULL_ISLAND, RIFF_ISLAND, buildDepthTexture, buildIslandMesh, islandHeight, islandNav, landness, terrainHeight } from './terrain';
 import { rand01 } from './noise';
 import { RiffWorld } from './riff';
+import { HafenWorld } from './hafen';
+import type { IslandId } from '../state';
 import { Occluders } from './palms';
 
 export const WORLD_MODELS = [
   'palm-bend', 'palm-straight', 'palm-detailed-bend', 'palm-detailed-straight',
   'rocks-a', 'rocks-b', 'rocks-c', 'rocks-sand-a', 'rocks-sand-b', 'rocks-sand-c',
   'grass', 'grass-plant', 'grass-patch', 'barrel', 'crate', 'crate-bottles', 'bottle', 'chest',
-  'ship-wreck', 'ship-pirate-large', 'ship-pirate-medium', 'ship-large', 'boat-row-small', 'flag',
+  'ship-wreck', 'ship-pirate-large', 'ship-pirate-medium', 'boat-row-small', 'flag',
   'tower-complete-large', 'tower-complete-small', 'castle-wall', 'castle-gate', 'structure-platform-dock', 'flag-pirate-high',
   // Reef Island
   'ship-pirate-small', 'cannon', 'cannon-ball',
@@ -47,8 +49,9 @@ export const SPOTS = {
 export class World {
   readonly group = new THREE.Group();
   /** The island the player is on (decides the walkable ground). */
-  island: 'null' | 'riff' = 'null';
+  island: IslandId = 'null';
   readonly riff: RiffWorld;
+  readonly hafen: HafenWorld;
   private readonly nullNav: NavGrid;
   readonly pier = new NumberPier();
   readonly stones: SteppingStones;
@@ -69,14 +72,17 @@ export class World {
   readonly occluders = new Occluders();
   private raftFloating = false;
 
+  private readonly fog = new THREE.Fog(HORIZON.clone(), 130, 430);
+  private readonly background = HORIZON.clone();
+
   constructor(
     scene: THREE.Scene,
     opts: { shadowSize: number },
   ) {
     this.group.name = 'world';
     scene.add(this.group);
-    scene.fog = new THREE.Fog(HORIZON.clone(), 130, 430);
-    scene.background = HORIZON.clone();
+    scene.fog = this.fog;
+    scene.background = this.background;
 
     this.sky = new Sky(opts.shadowSize);
     this.group.add(this.sky.group);
@@ -124,14 +130,24 @@ export class World {
     this.nullNav = this.buildNav();
     this.riff = new RiffWorld(this.occluders);
     this.group.add(this.riff.group);
+    this.hafen = new HafenWorld(this.occluders, this.riff, scene);
+    this.group.add(this.hafen.group);
   }
 
   get nav(): NavGrid {
-    return this.island === 'riff' ? this.riff.nav : this.nullNav;
+    return this.island === 'riff' ? this.riff.nav : this.island === 'hafen' ? this.hafen.nav : this.nullNav;
   }
 
-  setIsland(id: 'null' | 'riff'): void {
+  setIsland(id: IslandId): void {
     this.island = id;
+  }
+
+  /** From day (0) to dusk (1): sky, light, sea and haze. */
+  setDusk(k: number): void {
+    this.sky.setDusk(k);
+    this.ocean.setDusk(k);
+    this.fog.color.lerpColors(HORIZON, DUSK_HORIZON, k);
+    this.background.copy(this.fog.color);
   }
 
   private place(name: string, x: number, z: number, rotY = 0, scale = 1, yOff = 0, obstacle = 0): THREE.Group {
@@ -250,22 +266,6 @@ export class World {
 
     // the islet: more palms
     for (const [x, z, r] of [[39, -10, 0.3], [45, -9, 1.8], [44, -1, 2.5], [38.5, -2.2, 4]] as const) this.addPalm(palms[(x | 0) % 4], x, z, r, 1.25);
-
-    // Piratenhafen – the pirate harbour far in the north-west
-    this.place('tower-complete-large', -168, -205, 0.3, 1.6, -0.1);
-    this.place('tower-complete-small', -150, -190, 0.6, 1.5, -0.1);
-    this.place('castle-wall', -160, -180, 0, 2, -0.1);
-    this.place('castle-gate', -166, -180, 0, 2, -0.1);
-    this.place('flag-pirate-high', -158, -200, 0, 2, -0.1);
-    for (const [x, z] of [[-176, -176], [-150, -172], [-182, -205]]) this.place(palms[Math.abs(x) % 4], x, z, x, 2.2, -0.05);
-    const harbourShips: [string, number, number, number][] = [
-      ['ship-pirate-medium', -128, -160, 0.4],
-      ['ship-large', -195, -158, 2.0],
-    ];
-    for (const [name, x, z, r] of harbourShips) {
-      const s = cloneModel(model(name), { x, z, rotY: r, scale: 1.2, parent: this.group });
-      s.userData.bob = true;
-    }
     shadow(this.group);
   }
 
@@ -342,11 +342,15 @@ export class World {
     if (st !== null) h = Math.max(h, st);
     const rd = this.riff.deckAt(x, z);
     if (rd !== null) h = Math.max(h, rd);
+    const hd = this.hafen.deckAt(x, z);
+    if (hd !== null) h = Math.max(h, hd);
+    const pv = this.hafen.pavedAt(x, z);
+    if (pv !== null) h = Math.max(h, pv);
     return h;
   }
 
   isWood(x: number, z: number): boolean {
-    return this.pier.deckAt(x, z) !== null || this.stones.heightAt(x, z) !== null || this.riff.deckAt(x, z) !== null;
+    return this.pier.deckAt(x, z) !== null || this.stones.heightAt(x, z) !== null || this.riff.deckAt(x, z) !== null || this.hafen.deckAt(x, z) !== null;
   }
 
   update(dt: number, t: number, focus: THREE.Vector3, cam: THREE.Vector3): void {
@@ -358,6 +362,7 @@ export class World {
     this.tortuga.update(dt, t);
     this.crab.update(dt, t);
     this.riff.update(dt, t);
+    this.hafen.update(dt, t);
     if (this.bottle.visible) this.bottle.position.y = waveHeight(this.bottle.position.x, this.bottle.position.z, t) + 0.05;
     if (this.raftFloating) {
       const p = this.raft.group.position;

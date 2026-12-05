@@ -25,6 +25,16 @@ export interface Floor {
   h: number;
 }
 
+/** Levelled ground (a town square with its quay): inside the rectangle the height is h, fading out over `edge`. */
+export interface Flat {
+  x0: number;
+  z0: number;
+  x1: number;
+  z1: number;
+  h: number;
+  edge: number;
+}
+
 export interface IslandDef {
   id: 'null' | 'riff' | 'hafen';
   blobs: Blob[];
@@ -32,6 +42,7 @@ export interface IslandDef {
   floors: Floor[];
   /** Deep holes (e.g. a blue hole) that push the ground down to height h. */
   pits?: Floor[];
+  flats?: Flat[];
   minX: number;
   minZ: number;
   maxX: number;
@@ -99,24 +110,55 @@ export const RIFF_ISLAND: IslandDef = {
   grass: false,
 };
 
+export const HAFEN_C = { x: -138, z: -150 };
+
+/** World position from coordinates relative to the harbour basin's south-west corner by the quay (x east, z south). */
+export const hafenLocal = (x: number, z: number): { x: number; z: number } => ({ x: HAFEN_C.x + x, z: HAFEN_C.z + z });
+
+/** Height of the town square and its quay. */
+export const HAFEN_Y = 0.95;
+/**
+ * The quay wall runs along local z = QUAY_Z from QUAY_X0 to QUAY_X1 (the harbour basin lies north of it) and turns south
+ * along x = QUAY_X1. Both lie on rows of terrain vertices, so the ground can drop straight into the water at the wall;
+ * the last metre of quay behind the wall is a stone deck (see hafenDeckAt).
+ */
+export const QUAY_Z = -7.5;
+export const QUAY_X0 = -13.75;
+export const QUAY_X1 = 25;
+/** Where the east quay wall ends at the beach (local z). */
+export const QUAY_Z1 = 3.75;
+
+const H = hafenLocal;
+
+/** Pirate Harbour: the town in the south and west, a fort on the northern arm; the basin opens to the east. */
 export const HAFEN_ISLAND: IslandDef = {
   id: 'hafen',
   blobs: [
-    { x: -165, z: -195, r: 28, wob: 2, ph: 0.5 },
-    { x: -138, z: -180, r: 14, wob: 1, ph: 2.1 },
-    { x: -190, z: -175, r: 16, wob: 1.5, ph: 3.3 },
-    { x: -150, z: -220, r: 15, wob: 1, ph: 4.4 },
+    // the town
+    { ...H(-10, 14), r: 18, wob: 1.2, ph: 0.5 },
+    { ...H(12, 13), r: 14, wob: 1, ph: 1.4 },
+    { ...H(27, 11), r: 9, wob: 0.8, ph: 2.3 },
+    // the west shore
+    { ...H(-28, -6), r: 12, wob: 1, ph: 3.1 },
+    { ...H(-27, -22), r: 10, wob: 1, ph: 4.2 },
+    // the northern arm with the fort
+    { ...H(-13, -40), r: 9, wob: 0.8, ph: 5.1 },
+    { ...H(1, -42), r: 8, wob: 0.6, ph: 0.2 },
+    { ...H(14, -40), r: 6, wob: 0.5, ph: 1.9 },
   ],
   hills: [
-    { x: -172, z: -205, h: 9, s: 9 },
-    { x: -150, z: -212, h: 5, s: 6 },
+    { ...H(-28, -24), h: 4, s: 5 },
+    { ...H(-6, -42), h: 3.5, s: 5 },
+    { ...H(-4, 24), h: 3, s: 6 },
   ],
   floors: [],
-  minX: -230,
-  minZ: -260,
-  maxX: -105,
-  maxZ: -140,
-  res: 2.5,
+  pits: [{ ...H(6, -20), r: 22, h: -4.5 }],
+  flats: [{ x0: HAFEN_C.x - 20, z0: HAFEN_C.z + QUAY_Z + 1.25, x1: HAFEN_C.x + QUAY_X1 - 1.25, z1: HAFEN_C.z + 10, h: HAFEN_Y, edge: 1.25 }],
+  minX: HAFEN_C.x - 45,
+  minZ: HAFEN_C.z - 50,
+  maxX: HAFEN_C.x + 45,
+  maxZ: HAFEN_C.z + 40,
+  res: 1.25,
   grass: true,
 };
 
@@ -162,6 +204,11 @@ export function islandHeight(def: IslandDef, x: number, z: number): number {
     for (const p of def.pits) {
       const d = Math.hypot(x - p.x, z - p.z);
       if (d < p.r) h = Math.min(h, p.h + (h - p.h) * smoothstep(p.r * 0.45, p.r, d));
+    }
+  if (def.flats)
+    for (const f of def.flats) {
+      const d = Math.hypot(Math.max(f.x0 - x, 0, x - f.x1), Math.max(f.z0 - z, 0, z - f.z1));
+      if (d < f.edge) h += (f.h - h) * (1 - smoothstep(0, f.edge, d));
     }
   return h;
 }

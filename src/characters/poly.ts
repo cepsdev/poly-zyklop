@@ -2,12 +2,16 @@ import * as THREE from 'three';
 import type { CharacterRig } from '../engine/player';
 import { tween, ease } from '../engine/tween';
 import { aimEye, ball, capsule, mat, mesh, pivot } from './parts';
+import { makeSabre } from './sabre';
 
 const SKIN = '#6dbb7b';
 const BELLY = '#bde6a6';
 const DARK = '#3d7a4a';
 
-type Action = { kind: 'celebrate' | 'headshake' | 'scared' | 'nod' | 'shrug'; t: number; dur: number };
+type Action = { kind: 'celebrate' | 'headshake' | 'scared' | 'nod' | 'shrug' | 'throw' | 'lunge' | 'parry' | 'wobble' | 'hit'; t: number; dur: number };
+
+/** Where Poly's sabre is: not yet won, tucked into his belt, or drawn. */
+export type SabreAt = 'none' | 'belt' | 'hand';
 
 /** Poly, the one-eyed hero (procedural low-poly model with procedural animation). */
 export class Poly implements CharacterRig {
@@ -17,6 +21,8 @@ export class Poly implements CharacterRig {
   readonly head: THREE.Object3D;
   talking = false;
   lookTarget: THREE.Vector3 | null = null;
+  /** En garde: the drawn sabre raised towards the opponent (the plank duel). */
+  guard = false;
   private inner = new THREE.Group();
   private torso: THREE.Group;
   private eye: THREE.Group;
@@ -28,6 +34,10 @@ export class Poly implements CharacterRig {
   private legL: THREE.Group;
   private legR: THREE.Group;
   readonly hat: THREE.Group;
+  /** His right hand: holds the sabre when drawn, or a dart before a throw. */
+  readonly grip: THREE.Group;
+  readonly sabre = makeSabre(0.85);
+  private belt: THREE.Group;
   private walk = 0;
   private phase = 0;
   private blinkIn = 2;
@@ -108,6 +118,14 @@ export class Poly implements CharacterRig {
     this.armL = arm(-1);
     this.armR = arm(1);
     this.torso.add(this.armL, this.armR);
+    // the sabre's +y leaves the fist WRIST radians ahead of the arm (set per frame in update)
+    this.grip = pivot(0, -0.68, 0.06);
+    this.armR.add(this.grip);
+    // tucked into the belt on his left hip, hilt forward, point down and back
+    this.belt = pivot(-0.6, 0.86, 0.22);
+    this.belt.rotation.set(Math.PI + 0.75, 0, -0.2);
+    this.torso.add(this.belt);
+    this.setSabre('none');
 
     // tricorn hat (worn after the chest is opened)
     this.hat = pivot(0, 2.06, -0.04);
@@ -127,6 +145,17 @@ export class Poly implements CharacterRig {
 
   setHat(on: boolean): void {
     this.hat.visible = on;
+  }
+
+  setSabre(at: SabreAt): void {
+    this.sabre.visible = at !== 'none';
+    (at === 'hand' ? this.grip : this.belt).add(this.sabre);
+  }
+
+  /** World position of his right hand (where a thrown dart leaves). */
+  handPos(out = new THREE.Vector3()): THREE.Vector3 {
+    this.root.updateMatrixWorld(true);
+    return this.grip.getWorldPosition(out);
   }
 
   setWalk(amount: number): void {
@@ -160,6 +189,28 @@ export class Poly implements CharacterRig {
     return this.play('shrug', 1.0);
   }
 
+  /** Dart throw: wind up past the eye, snap forward; the dart leaves at about 0.36 s. */
+  throw(): Promise<void> {
+    return this.play('throw', 0.75);
+  }
+
+  lunge(): Promise<void> {
+    return this.play('lunge', 0.7);
+  }
+
+  parry(): Promise<void> {
+    return this.play('parry', 0.6);
+  }
+
+  /** Arms flailing, losing his balance (on the plank). */
+  wobble(): Promise<void> {
+    return this.play('wobble', 1.6);
+  }
+
+  hit(): Promise<void> {
+    return this.play('hit', 0.8);
+  }
+
   update(dt: number, time: number): void {
     this.phase += dt * 9.5 * Math.max(0.35, this.walk);
     const w = this.walk;
@@ -174,6 +225,19 @@ export class Poly implements CharacterRig {
     let lift = Math.abs(Math.cos(this.phase)) * 0.08 * w;
     let lean = 0.1 * w;
     let turn = 0;
+    let roll = 0;
+    let step = 0;
+    let legLx: number | null = null;
+    let legRx: number | null = null;
+    let wrist = 1.0;
+    if (this.guard) {
+      armRx = -1.0 + Math.sin(time * 2.3) * 0.04;
+      armRz = 0.35;
+      wrist = 0.9;
+      armLx = 0.35;
+      armLz = -0.75;
+    }
+    const L = THREE.MathUtils.lerp;
     let browY = 0.48;
     let browRot = Math.PI / 2;
 
@@ -210,13 +274,74 @@ export class Poly implements CharacterRig {
           armRz = 0.28 + 0.9 * Math.sin(k * Math.PI);
           armLx = armRx = -0.5 * Math.sin(k * Math.PI);
           break;
+        case 'throw': {
+          // aim (0…0.3), wind up (…0.45), snap forward (…0.55), follow through and back
+          const aim = THREE.MathUtils.smoothstep(k, 0, 0.3);
+          const wind = THREE.MathUtils.smoothstep(k, 0.3, 0.45);
+          const snap = THREE.MathUtils.smoothstep(k, 0.45, 0.55);
+          const back = THREE.MathUtils.smoothstep(k, 0.7, 1);
+          armRx = (-1.5 * aim - 0.9 * wind + 1.4 * snap) * (1 - back);
+          armRz = 0.28 - 0.18 * aim * (1 - back);
+          wrist = L(wrist, 0, aim * (1 - back));
+          lean += (0.12 * snap - 0.05 * wind) * (1 - back);
+          browY = 0.44;
+          browRot = Math.PI / 2 + 0.12 * aim * (1 - back);
+          break;
+        }
+        case 'lunge': {
+          const thrust = k < 0.35 ? ease.out(k / 0.35) : 1 - ease.inOut((k - 0.35) / 0.65);
+          armRx = L(armRx, -1.5, thrust);
+          armRz = L(armRz, 0.15, thrust);
+          wrist = L(wrist, 0, thrust);
+          armLx = L(armLx, 0.6, thrust);
+          armLz = L(armLz, -1.3, thrust);
+          lean += 0.3 * thrust;
+          step = 0.4 * thrust;
+          legRx = -0.55 * thrust;
+          legLx = 0.4 * thrust;
+          browY = 0.44;
+          break;
+        }
+        case 'parry': {
+          // snap the blade upright and sweep it across the body
+          const up = Math.min(1, k * 5, (1 - k) * 4);
+          const sweep = THREE.MathUtils.smoothstep(k, 0.1, 0.45);
+          armRx = L(armRx, -1.15, up);
+          armRz = L(armRz, 0.55 - 0.9 * sweep, up);
+          wrist = L(wrist, 1.25, up);
+          turn = -0.25 * sweep * up;
+          break;
+        }
+        case 'wobble': {
+          const fade = Math.min(1, (1 - k) * 4);
+          const sway = Math.sin(a.t * 9) * fade;
+          roll = 0.28 * sway;
+          armLz = -0.28 - 1.3 * fade - 0.35 * Math.sin(a.t * 14);
+          armRz = 0.28 + 1.3 * fade + 0.35 * Math.sin(a.t * 14 + 1);
+          armLx = armRx = -0.3 * fade;
+          browY = 0.57;
+          break;
+        }
+        case 'hit': {
+          const h = Math.sin(k * Math.PI);
+          lean -= 0.35 * h;
+          step = -0.3 * h;
+          armLz = -0.28 - 0.6 * h;
+          armRz = 0.28 + 0.6 * h;
+          browY = 0.57;
+          break;
+        }
       }
     }
 
     this.armL.rotation.set(armLx, 0, armLz);
     this.armR.rotation.set(armRx, 0, armRz);
+    this.grip.rotation.x = Math.PI - wrist;
+    if (legLx !== null) this.legL.rotation.x = legLx;
+    if (legRx !== null) this.legR.rotation.x = legRx;
     this.inner.position.y = lift;
-    this.torso.rotation.set(lean, turn, 0);
+    this.inner.position.z = step;
+    this.torso.rotation.set(lean, turn, roll);
     this.torso.scale.set(1 - breathe * 0.5, 1 + breathe, 1 - breathe * 0.5);
     this.brow.position.y += (browY - this.brow.position.y) * Math.min(1, dt * 12);
     this.brow.rotation.z = browRot;

@@ -26,6 +26,26 @@ import {
 import { MAGIC_BASE, MAGIC_ROUNDS, cleverPairs, fillSteps, genMagicTask, isClever, isMagic, magicSum, shiftSquare, symmetry } from './magic';
 import { PROPHECIES, WHEEL_MAX as P_MAX, WHEEL_MIN as P_MIN, checkCounter, findCounter, isEasyProphecy, pickProphecies } from './prophecy';
 import { genSail2Leg, removesCurrent, runRoute2, solveLeg2, type Sail2Leg } from './sailing2';
+import {
+  LEDGER_ROUNDS,
+  balances,
+  blotAfter,
+  blotAnswer,
+  blotEquation,
+  blotMistake,
+  bookingDelta,
+  bookingMistake,
+  genLedgerTask,
+  pairsNeeded,
+  poorMistake,
+  purseMistake,
+  takeMistake,
+  takeResult,
+} from './ledger';
+import { BOARD, DARTS_ROUNDS, countMistake, countRests, dartsSum, distanceMistake, finishCheck, genDartsTask, matchCheck, matchSolution, scoreSteps, targetCheck, targetSolution } from './darts';
+import { FENCE_ROUNDS, fmtT, genFenceTask, leftToRight, nameMistake, node, opMistake, readingMistake, termSteps, termValue, termWords, valueMistake, variants, type TermNode } from './terms';
+import { RIDDLE_ROUNDS, backValues, chainValues, genRiddle, inverseOptions, lhs, nextDirection, oneEquation, oneMistake, solveChain, solveOne, type OneStep } from './riddles';
+import { DUEL_KINDS, PRACTICE_KINDS, genExchange } from './duel';
 
 const SEEDS = Array.from({ length: 300 }, (_, i) => i * 7919 + 1);
 
@@ -414,6 +434,232 @@ describe('sailing 2.0', () => {
         for (const s of sols) expect(removesCurrent(l, s)).toBe(true);
         expect(l.reefs).not.toContain(l.target);
         expect(l.reefs).not.toContain(l.start);
+      }
+    }
+  });
+});
+
+describe('ledger', () => {
+  it('needs zero pairs only when there are not enough chips of the kind', () => {
+    expect(pairsNeeded(2, -3)).toBe(3); // 2 coins, take 3 notes
+    expect(pairsNeeded(-5, -3)).toBe(0);
+    expect(pairsNeeded(-2, -5)).toBe(3);
+    expect(pairsNeeded(2, 5)).toBe(3);
+    expect(pairsNeeded(0, -4)).toBe(4);
+    expect(takeResult({ start: 2, take: -3 })).toBe(5);
+  });
+
+  it('generates every round within the limits', () => {
+    for (const seed of SEEDS) {
+      const rng = new Rng(seed);
+      for (const kind of LEDGER_ROUNDS) {
+        const t = genLedgerTask(rng, kind);
+        expect(t.kind).toBe(kind);
+        if (t.kind === 'purse') expect(t.coins - t.notes).not.toBe(0);
+        if (t.kind === 'takeAway') {
+          expect(pairsNeeded(t.start, t.take)).toBeGreaterThanOrEqual(2);
+          expect(Math.abs(takeResult(t))).toBeLessThanOrEqual(9);
+        }
+        if (t.kind === 'bookings') {
+          expect(new Set(t.rows.map((r) => r.kind)).size).toBe(4);
+          const bs = balances(t);
+          expect(bs.every((v) => Math.abs(v) <= 15)).toBe(true);
+          // the cancelled debt starts from a debt
+          const ci = t.rows.findIndex((r) => r.kind === 'cancel');
+          expect([t.start, ...bs][ci]).toBeLessThan(0);
+        }
+        if (t.kind === 'blots') {
+          expect(t.rows.filter((r) => r.blot === 'change')).toHaveLength(2);
+          for (const r of t.rows) expect(Math.abs(blotAfter(r))).toBeLessThanOrEqual(12);
+        }
+        if (t.kind === 'poorest') {
+          const mb = t.balances[t.guests.indexOf(0)];
+          expect(Math.min(...t.balances)).toBe(mb);
+          expect(new Set(t.balances).size).toBe(5);
+        }
+      }
+    }
+  });
+
+  it('explains typical mistakes', () => {
+    expect(purseMistake({ kind: 'purse', coins: 3, notes: 7 }, 4)).not.toBeNull();
+    expect(purseMistake({ kind: 'purse', coins: 3, notes: 7 }, 10)).not.toBeNull();
+    expect(purseMistake({ kind: 'purse', coins: 3, notes: 7 }, -4)).toBeNull();
+    expect(takeMistake({ kind: 'takeAway', start: 2, take: -3 }, -1)?.en).toContain('debt notes');
+    const cancel = { kind: 'cancel' as const, amount: 3 };
+    expect(bookingDelta(cancel)).toBe(3);
+    expect(bookingMistake(-5, cancel, -8)?.en).toContain('richer');
+    expect(bookingMistake(-5, cancel, -2)).toBeNull();
+    const row = { before: -4, change: 7, blot: 'change' as const };
+    expect(blotEquation(row)).toBe('(\u22124) + x = 3');
+    expect(blotAnswer(row)).toBe(7);
+    expect(blotMistake(row, -7)?.en).toContain('new − old');
+    expect(poorMistake([-12, -5, 3])).toBeNull();
+    expect(poorMistake([-2, -5, -12, 3])?.en).toContain('poorer');
+    expect(poorMistake([3, -2, -5])?.en).toContain('other way round');
+  });
+});
+
+describe('darts', () => {
+  it('has every number from −10 to 10 once, opposites facing each other', () => {
+    expect([...BOARD].sort((a, b) => a - b)).toEqual([...Array(21).keys()].map((i) => i - 10).filter((v) => v !== 0));
+    for (let i = 0; i < 10; i++) expect(BOARD[i + 10]).toBe(-BOARD[i]);
+  });
+
+  it('generates solvable rounds', () => {
+    for (const seed of SEEDS) {
+      const rng = new Rng(seed);
+      for (const kind of DARTS_ROUNDS) {
+        const t = genDartsTask(rng, kind);
+        if (t.kind === 'score') {
+          expect(new Set(t.darts).size).toBe(3);
+          expect(scoreSteps(t.darts).endsWith(fmt(dartsSum(t.darts)))).toBe(true);
+        }
+        if (t.kind === 'target') expect(targetCheck(t.target, targetSolution(t.target))).toBeNull();
+        if (t.kind === 'countdown') {
+          const rests = countRests(t.start, t.darts);
+          expect(BOARD).toContain(rests[1]);
+          expect(t.darts.some((d) => d < 0)).toBe(true);
+        }
+        if (t.kind === 'match') {
+          expect(Math.abs(dartsSum(t.rival))).toBeGreaterThanOrEqual(1);
+          expect(Math.abs(dartsSum(t.rival))).toBeLessThanOrEqual(2);
+          expect(matchCheck(matchSolution(rng), t.rival)).toBeNull();
+        }
+      }
+    }
+  });
+
+  it('checks the house rules and the countdown', () => {
+    const rival = [7, -9, 3];
+    expect(matchCheck([5, -5, 0], rival)?.en).toContain('bull');
+    expect(matchCheck([3, 3, -6], rival)?.en).toContain('different');
+    expect(matchCheck([3, 4, -7], rival)).toBeNull();
+    expect(matchCheck([2, 3, -4], rival)?.en).toContain('draw');
+    expect(matchCheck([2, 5, -4], rival)?.en).toContain('closer to zero');
+    // 1 is bigger than −2, but closer to zero
+    expect(matchCheck([2, 3, -4], [6, -9, 1])).toBeNull();
+    expect(distanceMistake(-2, -2)?.en).toContain('never negative');
+    expect(distanceMistake(-2, 2)).toBeNull();
+    expect(finishCheck(-3, -3)).toBeNull();
+    expect(finishCheck(7, -7)?.en).toContain('doubles');
+    expect(finishCheck(7, 5)?.en).toContain('7 \u2212 5 = 2');
+    expect(targetCheck(-13, [-10, -8, 5])).toBeNull();
+    expect(targetCheck(-13, [-10, -3, 0])?.en).toContain('plus');
+    expect(countRests(9, [10, -6])).toEqual([-1, 5]);
+    expect(countMistake(9, -4, 5)?.en).toContain('raises');
+    expect(scoreSteps([7, -3, -7])).toBe('7 + (\u22123) + (\u22127) = 7 + (\u22127) + (\u22123) = 0 + (\u22123) = \u22123');
+  });
+});
+
+describe('term structure', () => {
+  const t: TermNode = node(-3, '-', node(5, '+', -8));
+
+  it('formats, evaluates and names terms', () => {
+    expect(fmtT(t)).toBe('(\u22123) \u2212 (5 + (\u22128))');
+    expect(termValue(t)).toBe(0);
+    expect(termSteps(t)).toBe('(\u22123) \u2212 (5 + (\u22128)) = (\u22123) \u2212 (\u22123) = 0');
+    // a negative result stands without brackets
+    expect(termSteps(node(node(-6, '-', 3), '+', -7))).toBe('(\u22126 \u2212 3) + (\u22127) = (\u22129) + (\u22127) = \u221216');
+    expect(termWords(t, 'verb').de).toBe('Subtrahiere die Summe aus 5 und \u22128 von \u22123.');
+    expect(termWords(t, 'verb').en).toBe('Subtract the sum of 5 and \u22128 from \u22123.');
+    expect(termWords(node(node(2, '-', 7), '+', -4), 'verb').de).toBe('Addiere \u22124 zur Differenz aus 2 und 7.');
+    expect(termWords(t, 'noun').de).toBe('Berechne die Differenz aus \u22123 und der Summe aus 5 und \u22128.');
+  });
+
+  it('builds wrong readings and explains them', () => {
+    const vs = variants(t).map(fmtT);
+    expect(vs).toContain('(5 + (\u22128)) \u2212 (\u22123)');
+    expect(vs).toContain('(\u22123 \u2212 5) + (\u22128)');
+    expect(readingMistake(t, node(node(5, '+', -8), '-', -3))?.en).toContain('swapped');
+    expect(readingMistake(t, node(-3, '+', node(5, '+', -8)))?.en).toContain('last');
+    expect(readingMistake(t, node(node(-3, '-', 5), '+', -8))?.en).toContain('brackets');
+  });
+
+  it('recognises typical mistakes while working out', () => {
+    expect(leftToRight(t)).toBe(-16);
+    expect(valueMistake(t, -16)?.en).toContain('Brackets first');
+    expect(valueMistake(t, 0)).toBeNull();
+    expect(valueMistake(t, -3)?.en).toBe('That’s only the bracket’s value. Now the last step: (\u22123) \u2212 (\u22123) = ?');
+    expect(opMistake(5, '+', -8, 3)?.en).toContain('sign');
+    expect(opMistake(-3, '-', -3, -6)?.en).toContain('opposite');
+    expect(opMistake(4, '-', 7, 3)?.en).toContain('sign');
+    expect(nameMistake(node(4, '-', -5)).en).toContain('only the *sign*');
+    expect(nameMistake(node(node(1, '+', 2), '-', 3)).en).toContain('brackets');
+  });
+
+  it('generates fencing rounds with distinct options', () => {
+    for (const seed of SEEDS) {
+      const rng = new Rng(seed);
+      for (const kind of FENCE_ROUNDS) {
+        const f = genFenceTask(rng, kind);
+        if (f.kind === 'name') {
+          expect(f.terms.filter((x) => x.op === '+')).toHaveLength(2);
+          expect(new Set(f.terms.map(fmtT)).size).toBe(4);
+        }
+        if (f.kind === 'toTerm' || f.kind === 'toWords') {
+          expect(new Set(f.options.map(fmtT)).size).toBe(f.options.length);
+          expect(f.options[f.right]).toBe(f.term);
+        }
+      }
+    }
+  });
+});
+
+describe('riddles', () => {
+  const plus: OneStep = { kind: 'one', form: 'plus', a: 7, b: -3 };
+  const from: OneStep = { kind: 'one', form: 'from', a: 5, b: -3 };
+
+  it('solves and checks one-step riddles', () => {
+    expect(solveOne(plus)).toBe(-10);
+    expect(solveOne(from)).toBe(8);
+    expect(oneEquation(from)).toBe('5 \u2212 x = \u22123');
+    expect(lhs(from, 8)).toBe(-3);
+    // trying: for a − x a result that is too big needs a bigger x
+    expect(nextDirection(from, 0)).toBe(1);
+    expect(nextDirection(plus, 0)).toBe(-1);
+    expect(oneMistake(from, -8)?.en).toContain('trap');
+    expect(inverseOptions(from)[0]).toBe('x = 5 \u2212 (\u22123)');
+  });
+
+  it('works chains backwards', () => {
+    const c = { kind: 'chain' as const, steps: [{ op: '-' as const, n: 4 }, { op: '+' as const, n: -6 }], b: -3 };
+    expect(backValues(c)).toEqual([-3, 3, 7]);
+    expect(chainValues(c, 7)).toEqual([7, 3, -3]);
+  });
+
+  it('generates riddles whose solution checks', () => {
+    for (const seed of SEEDS) {
+      const rng = new Rng(seed);
+      for (const kind of RIDDLE_ROUNDS) {
+        const r = genRiddle(rng, kind);
+        if (r.kind === 'one') {
+          expect(lhs(r, solveOne(r))).toBe(r.b);
+          expect(new Set(inverseOptions(r)).size).toBe(3);
+        } else {
+          const x = solveChain(r);
+          expect(chainValues(r, x).at(-1)).toBe(r.b);
+          if (kind === 'chain2') expect(r.steps.some((s) => s.op === '-' && s.n < 0)).toBe(true);
+        }
+      }
+    }
+  });
+});
+
+describe('duel', () => {
+  it('generates exchanges with exactly one right comeback', () => {
+    for (const seed of SEEDS.slice(0, 100)) {
+      const rng = new Rng(seed);
+      for (const kind of [...DUEL_KINDS, ...PRACTICE_KINDS]) {
+        for (const foe of ['minusbart', 'espadon'] as const) {
+          const e = genExchange(rng, kind, foe);
+          if (e.comeback.mode === 'cards') {
+            const texts = e.comeback.options.map((o) => o.de);
+            expect(new Set(texts).size).toBe(texts.length);
+            expect(e.comeback.right).toBeGreaterThanOrEqual(0);
+          } else expect(Number.isInteger(e.comeback.answer)).toBe(true);
+          expect(e.tip.en.length).toBeGreaterThan(0);
+        }
       }
     }
   });
