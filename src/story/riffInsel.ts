@@ -935,6 +935,14 @@ export class RiffStory extends Chapter {
         'Zur Erinnerung: Laufen mit *W A S D*, den Pfeiltasten oder per Klick. Mit *E* oder einem Klick redest du mit Leuten und schaust dir Dinge an.',
         'Just a reminder: walk with *W A S D*, the arrow keys or a click. Press *E* or click to talk to people and look at things.',
       );
+    if (IS_TOUCH)
+      await st.say('pi', 'Und zum Umsehen wischst du mit einem Finger.', 'And to look around, swipe with one finger.');
+    else
+      await st.say(
+        'pi',
+        'Zum Umsehen: mit gedrückter Maustaste ziehen – oder die Tasten *,* und *.* drücken.',
+        'To look around, drag with the mouse button held – or use the *,* and *.* keys.',
+      );
     state.setFlag('riffIntro');
     ui.hud.setVisible(true);
     this.refreshGoals();

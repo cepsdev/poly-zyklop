@@ -446,6 +446,8 @@ export function buildPub(name: Loc): Pub {
 
   // name board on the roof
   const boardMat = new THREE.MeshStandardMaterial({ roughness: 0.8 });
+  // redrawn on a language change, so the fading must not work on a copy
+  boardMat.userData.fadeInPlace = true;
   const bw = 5.6;
   const bh = 1.2;
   const by = G + 4.45;

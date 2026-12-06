@@ -514,6 +514,18 @@ export class HafenStory extends Chapter {
         'Zur Erinnerung: Laufen mit *W A S D*, den Pfeiltasten oder per Klick. Mit *E* oder einem Klick redest du mit Leuten und schaust dir Dinge an.',
         'Just a reminder: walk with *W A S D*, the arrow keys or a click. Press *E* or click to talk to people and look at things.',
       );
+    if (IS_TOUCH)
+      await st.say(
+        'pi',
+        'Und wisch mal mit einem Finger: Dann dreht sich die Sicht, und du siehst die hübschen Häuser hier auch von vorne!',
+        'And try swiping with one finger: the view turns, so you can see the pretty houses here from the front too!',
+      );
+    else
+      await st.say(
+        'pi',
+        'Und zieh mal mit gedrückter Maustaste oder drück die Tasten *,* und *.* – dann dreht sich die Sicht, und du siehst die hübschen Häuser hier auch von vorne!',
+        'And try dragging with the mouse button held, or the *,* and *.* keys – the view turns, so you can see the pretty houses here from the front too!',
+      );
     state.setFlag('hafenIntro');
     ui.hud.setVisible(true);
     this.refreshGoals();

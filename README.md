@@ -47,6 +47,8 @@ One-time setup in the repository: **Settings → Pages → Build and deployment 
 | --- | --- | --- |
 | Walk | click/tap the ground | W A S D / arrow keys |
 | Use, talk | click/tap things and characters | E, Space or Enter when close |
+| Turn the camera around Poly | drag with the mouse button held / swipe with one finger | , and . |
+| Zoom | mouse wheel / pinch with two fingers | |
 | Next dialogue line | click/tap | Space |
 | Ask Pi for help | parrot button | H |
 | Menu | ☰ button | Esc |

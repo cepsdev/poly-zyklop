@@ -162,6 +162,13 @@ export class World {
     this.occluders.add(this.place(name, x, z, rotY, scale, -0.05, 0.5), x, z, 4.3 * scale);
   }
 
+  /** The cave's rocks fade out once the turned camera looks at Poly across them (far, as they stand behind each other). */
+  private addRock(g: THREE.Object3D): void {
+    const b = new THREE.Box3().setFromObject(g);
+    const radius = Math.max(b.max.x - b.min.x, b.max.z - b.min.z) * 0.45;
+    this.occluders.add(g, (b.min.x + b.max.x) / 2, (b.min.z + b.max.z) / 2, b.max.y, { radius, orbitOnly: true, fadeTo: 0.1 });
+  }
+
   private addCharactersAndProps(): void {
     const T = SPOTS;
     // Opa Tortuga next to his pier
@@ -190,9 +197,9 @@ export class World {
 
     // Poly's cave: rock formation with a dark entrance
     const c = T.cave;
-    this.place('rocks-b', c.x - 2.2, c.z - 1.0, 0.4, 1.5, -0.2, 2.0);
-    this.place('rocks-a', c.x + 2.4, c.z - 0.8, 2.6, 1.3, -0.2, 2.0);
-    this.place('rocks-c', c.x, c.z - 2.0, 1.2, 1.6, 1.4, 1.6);
+    this.addRock(this.place('rocks-b', c.x - 2.2, c.z - 1.0, 0.4, 1.5, -0.2, 2.0));
+    this.addRock(this.place('rocks-a', c.x + 2.4, c.z - 0.8, 2.6, 1.3, -0.2, 2.0));
+    this.addRock(this.place('rocks-c', c.x, c.z - 2.0, 1.2, 1.6, 1.4, 1.6));
     const hole = new THREE.Mesh(new THREE.CircleGeometry(1.25, 20, 0, Math.PI), new THREE.MeshBasicMaterial({ color: '#141010' }));
     hole.scale.set(1, 1.35, 1);
     hole.position.set(c.x, terrainHeight(c.x, c.z) - 0.05, c.z - 0.9);
@@ -353,9 +360,9 @@ export class World {
     return this.pier.deckAt(x, z) !== null || this.stones.heightAt(x, z) !== null || this.riff.deckAt(x, z) !== null || this.hafen.deckAt(x, z) !== null;
   }
 
-  update(dt: number, t: number, focus: THREE.Vector3, cam: THREE.Vector3): void {
+  update(dt: number, t: number, focus: THREE.Vector3, cam: THREE.Vector3, following = false): void {
     this.sky.update(dt, focus, cam);
-    this.occluders.update(dt, focus, cam);
+    this.occluders.update(dt, focus, cam, following);
     this.ocean.update(t, cam);
     this.campfire.update(t);
     this.chestMixer.update(dt);

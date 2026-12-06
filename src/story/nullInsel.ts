@@ -398,6 +398,18 @@ export class NullStory extends Chapter {
         'Lauf mit *W A S D* oder den Pfeiltasten – oder klick einfach irgendwohin. Mit *E* oder einem Klick redest du mit Leuten und schaust dir Dinge an.',
         'Walk with *W A S D* or the arrow keys – or just click somewhere. Press *E* or click to talk to people and look at things.',
       );
+    if (IS_TOUCH)
+      await st.say(
+        'pi',
+        'Wischst du mit einem Finger über den Bildschirm, dreht sich die Sicht um dich herum. Mit zwei Fingern zoomst du.',
+        'Swipe with one finger to turn the view around you. Use two fingers to zoom.',
+      );
+    else
+      await st.say(
+        'pi',
+        'Halt die Maustaste gedrückt und zieh, dann dreht sich die Sicht um dich herum. Die Tasten *,* und *.* drehen sie auch, das Mausrad zoomt.',
+        'Hold the mouse button and drag to turn the view around you. The *,* and *.* keys turn it too, and the mouse wheel zooms.',
+      );
     state.setFlag('intro');
     ui.hud.setVisible(true);
     this.refreshGoals();

@@ -20,6 +20,15 @@ export const SHIP_DECK = 2.1;
 /** World y of the ship when floating (the hull sits a little deeper than Kenney's waterline). */
 export const SHIP_FLOAT = -0.35;
 export const SHIP_SUNK = -16;
+
+/**
+ * Lets a ship (hull along its group's z, `half` = distance of the end centres from the middle) fade while the turned
+ * camera looks at Poly across her – not while he stands on her deck.
+ */
+export function shipOccluder(occluders: Occluders, ship: THREE.Object3D, half: number): void {
+  const pts = [-half, -half / 3, half / 3, half].map((z) => ({ x: 0, z }));
+  occluders.add(ship, pts[0].x, pts[0].z, SHIP_FLOAT + 14.2, { at: ship, points: pts.slice(1), radius: 2.2, orbitOnly: true, deck: true, fadeTo: 0.12, when: () => ship.visible });
+}
 /** Deck spots in hull space: Poly at the helm on the quarterdeck, Egon between the two cannons (seen from the port side). */
 export const SHIP_HELM = new THREE.Vector3(0, 3.5, -3.2);
 export const SHIP_GUNNER = new THREE.Vector3(0.5, 2.1, 0.1);
@@ -319,8 +328,16 @@ export class RiffWorld {
     this.group.add(this.coral);
 
     this.hull = this.buildShip();
+    shipOccluder(occluders, this.ship, 4.5);
     this.buildGate();
     this.powderDoor = this.buildPowderRoom(obstacles);
+    // the rock in the gate (until it is blasted) and the powder room's rock, should the turned camera look across them
+    const gc = RIFF_SPOTS.gateRock;
+    const gatePts = [-3.6, 0, 3.6].map((dz) => ({ x: gc.x - 0.4, z: gc.z + dz }));
+    occluders.add(this.gateRock, gatePts[0].x, gatePts[0].z, 12.5, { points: gatePts.slice(1), radius: 2.9, orbitOnly: true, when: () => this.gateRock.visible });
+    const pd = RIFF_SPOTS.powderDoor;
+    const powderPts = [-2, 0, 2].map((dx) => ({ x: pd.x + dx, z: pd.z - 2.9 }));
+    occluders.add(this.powderDoor, powderPts[0].x, powderPts[0].z, 6.4, { points: powderPts.slice(1), radius: 2.2, orbitOnly: true });
     this.buildMagicSquare(obstacles);
     shadow(this.group);
 
@@ -451,6 +468,8 @@ export class RiffWorld {
       this.barrels.push(raisableBarrel(c));
     }
     const board = new THREE.Mesh(new THREE.PlaneGeometry(2.3, 0.42), this.nameMat);
+    // redrawn with a new texture on renaming, so the fading must not work on a copy
+    this.nameMat.userData.fadeInPlace = true;
     board.position.set(0, 2.75, -4.27);
     board.rotation.y = Math.PI;
     hull.add(board);

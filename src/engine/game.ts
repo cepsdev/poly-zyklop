@@ -60,6 +60,7 @@ export class Game {
     this.input = new Input(canvas);
 
     this.world = new World(this.scene, { shadowSize: IS_TOUCH ? 1024 : 2048 });
+    this.cam.ground = (x, z) => this.world.groundHeight(x, z);
     this.scene.add(this.hotspots.group);
     this.scene.add(this.poly.root);
     this.player = new Player(this.poly, this.world);
@@ -76,6 +77,10 @@ export class Game {
     this.input.onTap = (t) => this.tap(t);
     this.input.onZoom = (f) => {
       if (this.mode === 'explore') this.cam.addZoom(f);
+    };
+    // a drag across the longer screen side turns the camera about once round Poly
+    this.input.onDrag = (dx, dy) => {
+      if (this.mode === 'explore' && !this.paused && !this.tapHandler) this.cam.orbit(-dx * 7, dy * 3);
     };
     this.input.pushKeys((e) => {
       if (this.mode !== 'explore' || this.paused) return false;
@@ -257,13 +262,18 @@ export class Game {
     tasks.update(dt);
     const axis = this.mode === 'explore' ? this.input.axis() : { x: 0, y: 0 };
     if (axis.x !== 0 || axis.y !== 0) this.walkToken++;
+    if (this.mode === 'explore') {
+      const k = this.input.keys;
+      const turn = (k.has('Comma') ? 1 : 0) - (k.has('Period') ? 1 : 0);
+      if (turn !== 0) this.cam.orbit(turn * 1.8 * dt, 0);
+    }
     this.player.update(dt, axis, this.cam.yaw());
     this.poly.update(dt, this.time);
     this.pi.update(dt, this.time);
     for (const f of this.updaters) f(dt, this.time);
     this.cam.update(dt);
     const focus = this.mode === 'title' ? this.titleOrbit.focus : this.player.pos;
-    this.world.update(dt, this.time, focus, this.cam.camera.position);
+    this.world.update(dt, this.time, focus, this.cam.camera.position, this.mode !== 'title' && !this.cam.framed);
     this.hotspots.update(this.time);
 
     if (this.marker.visible) {

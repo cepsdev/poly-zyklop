@@ -16,7 +16,7 @@ import { waveHeight } from './ocean';
 import type { Occluders } from './palms';
 import { makeSign, makeTelescope, shadow } from './props';
 import { Chain, Rope } from './rope';
-import { SHIP_FLOAT, SHIP_GUNNER, SHIP_SCALE, type RiffWorld } from './riff';
+import { SHIP_FLOAT, SHIP_GUNNER, SHIP_SCALE, shipOccluder, type RiffWorld } from './riff';
 import { HAFEN_SPOTS, HOUSES, MINUSBART_YAW, MOORING, PAVE_Y, PENNY_STEP, PLANK, PLANK_END, PONTOON, hafenDecor, hafenDeckAt, hafenNav, hafenPavedAt, houseHalf, plankX } from './hafenLayout';
 import { buildHouse, buildKodex, buildPavement, buildPub, buildQuay, makeBollard, makeLamp, makeWell, type Pub } from './hafenTown';
 import { HAFEN_C, QUAY_Z, hafenLocal, terrainHeight } from './terrain';
@@ -87,6 +87,9 @@ export class HafenWorld {
     this.pub = buildPub(loc('Zur Schwarzen Null', 'The Zero Sum'));
     this.group.add(this.pub.group);
     obstacles.push(...this.pub.obstacles);
+    // in the way once the camera is turned to look across the basin at Poly by the counter
+    const pubPts = [-18.4, -16.0, -13.5, -11.0, -8.6].map((lx) => L(lx, -5.8));
+    occluders.add(this.pub.group, pubPts[0].x, pubPts[0].z, Math.max(PAVE_Y + 4.35, this.pub.signTop.y), { points: pubPts.slice(1), radius: 1.9, orbitOnly: true });
 
     const k = HAFEN_SPOTS.kodex;
     this.kodex = buildKodex();
@@ -147,6 +150,7 @@ export class HafenWorld {
     this.buildPontoon(obstacles);
     this.buildPlank();
     this.buildMinusDrei();
+    shipOccluder(occluders, this.minusDrei, 5.6);
     this.fortFlag = this.buildFort();
 
     // the lookout on the west shore, its telescope trained on the fort
@@ -343,6 +347,8 @@ export class HafenWorld {
     g.rotation.set(0, -Math.PI / 2, 0, 'YXZ');
     const hull = cloneModel(model('ship-pirate-medium'), { x: 0, z: 0, scale: SHIP_SCALE, parent: g });
     const board = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 0.44), this.mdName);
+    // redrawn on a language change, so the fading must not work on a copy
+    this.mdName.userData.fadeInPlace = true;
     board.position.set(0, 2.7, -5.36);
     board.rotation.y = Math.PI;
     hull.add(board);

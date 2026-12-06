@@ -99,8 +99,8 @@ export const UI = {
   toBeContinued: loc('Fortsetzung folgt …', 'To be continued …'),
   backToTitle: loc('Zum Titelbild', 'Back to title'),
   helpText: loc(
-    'Laufen: irgendwo hinklicken/tippen – oder W A S D / Pfeiltasten.\nBenutzen/Sprechen: auf Dinge und Figuren klicken – oder in der Nähe E, Leertaste oder Enter drücken.\nDialoge: klicken, tippen oder Leertaste.\nPi (der Papagei) hilft dir jederzeit: Papageien-Knopf oder Taste H.\nMenü: Esc.',
-    'Walk: click/tap anywhere – or W A S D / arrow keys.\nUse/talk: click on things and characters – or press E, Space or Enter when close.\nDialogues: click, tap or Space.\nPi (the parrot) helps you any time: parrot button or the H key.\nMenu: Esc.',
+    'Laufen: irgendwo hinklicken/tippen – oder W A S D / Pfeiltasten.\nBenutzen/Sprechen: auf Dinge und Figuren klicken – oder in der Nähe E, Leertaste oder Enter drücken.\nUmsehen: mit gedrückter Maustaste ziehen oder mit einem Finger wischen – oder die Tasten , und . (Komma, Punkt). Zoomen: Mausrad oder zwei Finger.\nDialoge: klicken, tippen oder Leertaste.\nPi (der Papagei) hilft dir jederzeit: Papageien-Knopf oder Taste H.\nMenü: Esc.',
+    'Walk: click/tap anywhere – or W A S D / arrow keys.\nUse/talk: click on things and characters – or press E, Space or Enter when close.\nLook around: drag with the mouse button held or swipe with one finger – or the , and . keys (comma, full stop). Zoom: mouse wheel or two fingers.\nDialogues: click, tap or Space.\nPi (the parrot) helps you any time: parrot button or the H key.\nMenu: Esc.',
   ),
   creditsText: loc(
     'Idee & Mathe-Didaktik: für die 5. Jahrgangsstufe am bayerischen Gymnasium (LehrplanPLUS M5 1.1 / 1.2).\n3D-Modelle (Schiffe, Palmen, Truhe …): „Pirate Kit“ von Kenney (www.kenney.nl), Lizenz CC0.\nPoly, Pi, Opa Tortuga, Egon, Madame Oktavia, Käpt’n Minusbart, Ip, Penny Pelikan, Maestro Espadon, die Inseln, Wasser, Musik und Geräusche werden im Programmcode erzeugt.\nTechnik: three.js, TypeScript, Vite.',
