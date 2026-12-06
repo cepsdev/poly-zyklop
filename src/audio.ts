@@ -450,16 +450,42 @@ class AudioEngine {
     src.start();
     lfo.start();
     const gull = () => {
-      if (this.ready()) {
-        const t = this.now;
-        const base = 1300 + Math.random() * 400;
-        for (let i = 0; i < 2 + Math.floor(Math.random() * 2); i++) {
-          this.tone(t + i * 0.28, base, 0.22, { type: 'sine', vol: 0.025, slideTo: base * 0.7, dest: this.ambBus });
-        }
-      }
+      this.gull();
       this.gullTimer = window.setTimeout(gull, 9000 + Math.random() * 16000);
     };
     this.gullTimer = window.setTimeout(gull, 5000);
+  }
+
+  /** A gull's cry, far off by default; `near` (0–1) for one taking off close by. */
+  gull(near = 0): void {
+    if (!this.ready()) return;
+    const t = this.now;
+    const base = 1300 + Math.random() * 400;
+    const vol = 0.025 + 0.07 * near;
+    for (let i = 0; i < 2 + Math.floor(Math.random() * 2); i++) {
+      this.tone(t + i * 0.28, base, 0.22, { type: 'sine', vol, slideTo: base * 0.7, dest: this.ambBus });
+      if (near > 0.3) this.tone(t + i * 0.28, base * 2.02, 0.16, { type: 'triangle', vol: vol * 0.25, slideTo: base * 1.3, dest: this.ambBus });
+    }
+  }
+
+  /** A fish (or a dolphin) dipping into the sea; `near` (0–1) sets how close. */
+  plop(near = 1, big = false): void {
+    if (!this.ready() || near <= 0) return;
+    const t = this.now;
+    const vol = (big ? 0.16 : 0.08) * near;
+    this.tone(t, (big ? 380 : 620) + Math.random() * 160, big ? 0.16 : 0.1, { type: 'sine', vol, slideTo: big ? 120 : 190, dest: this.ambBus });
+    this.noiseBurst(t, big ? 0.32 : 0.16, { vol: vol * 0.9, type: 'bandpass', freq: big ? 900 : 1600, freqTo: 350, q: 0.7, dest: this.ambBus });
+  }
+
+  /** A dolphin's whistle and a few clicks. */
+  dolphin(near = 1): void {
+    if (!this.ready() || near <= 0) return;
+    const t = this.now;
+    const f = 1700 + Math.random() * 500;
+    const vol = 0.035 * near;
+    this.tone(t, f, 0.22, { type: 'sine', vol, slideTo: f * 1.7, dest: this.ambBus });
+    this.tone(t + 0.22, f * 1.7, 0.18, { type: 'sine', vol, slideTo: f * 1.15, dest: this.ambBus });
+    for (let i = 0; i < 4; i++) this.noiseBurst(t + 0.48 + i * 0.05, 0.02, { vol: vol * 0.8, type: 'highpass', freq: 3500, dest: this.ambBus });
   }
 
   dispose(): void {

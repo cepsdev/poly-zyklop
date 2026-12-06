@@ -12,6 +12,7 @@ import { HAFEN_ISLAND, NULL_ISLAND, RIFF_ISLAND, buildDepthTexture, buildIslandM
 import { rand01 } from './noise';
 import { RiffWorld } from './riff';
 import { HafenWorld } from './hafen';
+import { Life } from './life/life';
 import type { IslandId } from '../state';
 import { Occluders } from './palms';
 
@@ -52,6 +53,8 @@ export class World {
   island: IslandId = 'null';
   readonly riff: RiffWorld;
   readonly hafen: HafenWorld;
+  /** Fish, gulls, crabs and dolphins (scenery only). */
+  readonly life: Life;
   private readonly nullNav: NavGrid;
   readonly pier = new NumberPier();
   readonly stones: SteppingStones;
@@ -132,10 +135,16 @@ export class World {
     this.group.add(this.riff.group);
     this.hafen = new HafenWorld(this.occluders, this.riff, scene);
     this.group.add(this.hafen.group);
+    this.life = new Life(this);
   }
 
   get nav(): NavGrid {
-    return this.island === 'riff' ? this.riff.nav : this.island === 'hafen' ? this.hafen.nav : this.nullNav;
+    return this.navOf(this.island);
+  }
+
+  /** Walkable ground of any island (not only the one Poly is on). */
+  navOf(id: IslandId): NavGrid {
+    return id === 'riff' ? this.riff.nav : id === 'hafen' ? this.hafen.nav : this.nullNav;
   }
 
   setIsland(id: IslandId): void {
@@ -383,5 +392,6 @@ export class World {
       this.ship.position.y = waveHeight(this.ship.position.x, this.ship.position.z, t) * 0.6 - 0.1;
       this.ship.rotation.z = Math.sin(t * 0.8) * 0.03;
     }
+    this.life.update(dt, t, cam);
   }
 }

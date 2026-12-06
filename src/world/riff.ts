@@ -399,6 +399,7 @@ export class RiffWorld {
     const g = new THREE.Group();
     g.name = 'crane';
     g.position.set(CRANE.x, DOCK.deckY, CRANE.z);
+    g.userData.perches = [[0, CRANE.height, 0]];
     const post = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.2, CRANE.height, 8), wood);
     post.position.y = CRANE.height / 2;
     g.add(post);

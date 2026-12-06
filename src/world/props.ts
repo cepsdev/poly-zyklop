@@ -170,6 +170,7 @@ export function makeRaft(): Raft {
     sail.add(patch);
   }
   group.add(mast);
+  mast.userData.perches = [[0, 3.72, 0]];
   shadow(group);
   return { group, base, mast, sail };
 }

@@ -15,6 +15,8 @@ export function loadModel(name: string): Promise<ModelTemplate> {
   let p = cache.get(name);
   if (!p) {
     p = loader.loadAsync(`${base}${name}.glb`).then((gltf) => {
+      // clones copy it, so the world can tell which model a placed group is (gulls look for palms and masts)
+      gltf.scene.userData.model = name;
       gltf.scene.traverse((o) => {
         const m = o as THREE.Mesh;
         if (m.isMesh) {

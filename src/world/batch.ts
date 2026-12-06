@@ -9,6 +9,9 @@ const unitBox = new THREE.BoxGeometry(1, 1, 1);
 export class Batch {
   private pos: number[] = [];
   private col: number[] = [];
+  private tags: number[] = [];
+  /** Written into the `aTag` attribute (see `geometry`) of everything added from now on: parts a vertex shader moves. */
+  tag = 0;
   private m = new THREE.Matrix4();
   private q = new THREE.Quaternion();
   private e = new THREE.Euler();
@@ -42,6 +45,7 @@ export class Batch {
       this.v.fromBufferAttribute(pos, k).applyMatrix4(this.m);
       this.pos.push(this.v.x, this.v.y, this.v.z);
       this.col.push(this.c.r, this.c.g, this.c.b);
+      this.tags.push(this.tag);
     }
   }
 
@@ -56,6 +60,7 @@ export class Batch {
     for (const p of [a, b, c]) {
       this.pos.push(p.x, p.y, p.z);
       this.col.push(this.c.r, this.c.g, this.c.b);
+      this.tags.push(this.tag);
     }
   }
 
@@ -95,6 +100,17 @@ export class Batch {
       const j = (i + 1) % 4;
       this.quad(b[i], b[j], e[j], e[i], color);
     }
+  }
+
+  /** The triangles as a geometry with position, colour and each vertex's tag (`aTag`), e.g. for instanced creatures. */
+  geometry(): THREE.BufferGeometry {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(this.pos, 3));
+    g.setAttribute('color', new THREE.Float32BufferAttribute(this.col, 3));
+    g.setAttribute('aTag', new THREE.Float32BufferAttribute(this.tags, 1));
+    g.computeVertexNormals();
+    g.computeBoundingSphere();
+    return g;
   }
 
   /** The finished mesh (flat shaded through per-triangle normals); call once. */

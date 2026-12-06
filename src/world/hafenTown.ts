@@ -233,6 +233,13 @@ export function buildHouse(h: House, seed: number): { mesh: THREE.Mesh; top: num
   mesh.position.set(h.x, floor, h.z);
   mesh.rotation.set(0, h.rotY, (rand01(seed * 17 + 3) - 0.5) * 0.035);
   mesh.name = 'house';
+  // where gulls sit: the chimney and the roof's ridge (its tip when the roof is a pyramid)
+  const ridgeY = 0.3 + H + 0.075 + roofH;
+  const ridge = Math.abs(w - d) / 2 * 0.7;
+  mesh.userData.perches = [
+    [w / 4, 0.3 + H + roofH * 0.55 + 0.65, -d / 6],
+    ...(ridge < 0.3 ? [[0, ridgeY, 0]] : w >= d ? [[-ridge, ridgeY, 0], [ridge, ridgeY, 0]] : [[0, ridgeY, -ridge], [0, ridgeY, ridge]]),
+  ];
   return { mesh, top: floor + 0.3 + H + roofH };
 }
 
@@ -529,6 +536,7 @@ export function makeBollard(): THREE.Group {
   const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.23, 0.1, 10), iron);
   cap.position.y = 0.53;
   g.add(cap);
+  g.userData.perches = [[0, 0.58, 0]];
   return g;
 }
 
@@ -548,6 +556,7 @@ export function makeLamp(): THREE.Group {
   const cap = new THREE.Mesh(new THREE.ConeGeometry(0.3, 0.26, 6), iron);
   cap.position.y = 3.44;
   g.add(cap);
+  g.userData.perches = [[0, 3.57, 0]];
   return g;
 }
 

@@ -31,10 +31,11 @@ export class NumberPier {
     this.group.name = 'pier';
     const post = new THREE.CylinderGeometry(0.11, 0.13, 3.2, 7);
     const postMat = mat('#6b4426', { flatShading: true });
-    const addPost = (x: number, z: number) => {
+    const addPost = (x: number, z: number, perch = false) => {
       const p = new THREE.Mesh(post, postMat);
       p.position.set(x, PIER.deckY - 1.6 + 0.1, z);
       p.castShadow = true;
+      if (perch) p.userData.perches = [[0, 1.6, 0]];
       this.group.add(p);
     };
 
@@ -49,8 +50,8 @@ export class NumberPier {
       this.group.add(m);
     }
     for (let z = PIER.stemZ0 - 1.5; z > PIER.stemZ1; z -= 2.4) {
-      addPost(-PIER.stemW / 2 - 0.05, z);
-      addPost(PIER.stemW / 2 + 0.05, z);
+      addPost(-PIER.stemW / 2 - 0.05, z, true);
+      addPost(PIER.stemW / 2 + 0.05, z, true);
     }
 
     // number line planks

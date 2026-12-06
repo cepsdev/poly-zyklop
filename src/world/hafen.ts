@@ -135,7 +135,7 @@ export class HafenWorld {
       if (r) obstacles.push({ ...p, r });
       return g;
     };
-    place('barrel', -6.3, -4.5, 0.3, 0.75, 0.55);
+    place('barrel', -6.3, -4.5, 0.3, 0.75, 0.55).userData.noPerch = true;
     place('crate', 0.6, -6.3, 0.15, 0.85, 0.65);
     place('crate-bottles', 1.75, -6.25, -0.2, 0.85, 0.65);
     place('crate', 1.15, -6.3, 0.4, 0.75, 0, PAVE_Y + 0.66);

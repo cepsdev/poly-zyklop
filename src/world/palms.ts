@@ -40,6 +40,7 @@ interface Faded {
 /** Tall props (palms, houses, the pub, ships) that fade out while they hide Poly from the camera. */
 export class Occluders {
   private items: Faded[] = [];
+  private readonly byObject = new Map<THREE.Object3D, Faded>();
   private readonly tmp = new THREE.Vector3();
 
   /**
@@ -56,7 +57,7 @@ export class Occluders {
       mats.push(m.material as THREE.Material);
     });
     const local = [{ x, z }, ...(opts.points ?? [])];
-    this.items.push({
+    const item: Faded = {
       pts: local.map((p) => ({ ...p })),
       local,
       at: opts.at,
@@ -69,7 +70,20 @@ export class Occluders {
       mats,
       orig: mats.map((m) => ({ transparent: m.transparent, opacity: m.opacity, depthWrite: m.depthWrite })),
       op: 1,
-    });
+    };
+    this.items.push(item);
+    this.byObject.set(g, item);
+  }
+
+  /** The faded object that `o` is part of (itself or its nearest ancestor passed to `add`), if any. */
+  ownerOf(o: THREE.Object3D): THREE.Object3D | null {
+    for (let p: THREE.Object3D | null = o; p; p = p.parent) if (this.byObject.has(p)) return p;
+    return null;
+  }
+
+  /** How much of an object passed to `add` is showing right now (1 = not faded at all). */
+  opacityOf(g: THREE.Object3D): number {
+    return this.byObject.get(g)?.op ?? 1;
   }
 
   /** `following`: the camera follows Poly (or is still on its way into a shot), so `orbitOnly` items may fade. */

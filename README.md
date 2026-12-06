@@ -127,6 +127,7 @@ src/
   engine/      game loop, camera, player, navigation, hotspots, input, assets
   world/       procedural islands and harbour town, ocean, sky, pier, stepping stones,
                reef gate, dartboard, props
+    life/      sea and sky life: leaping fish, gulls, crabs, lagoon fish, a ray, dolphins
   characters/  procedural Poly, Pi, Ip, Grandpa Tortuga, Egon, Madame Oktavia,
                Captain Minusbeard, Penny Pelican and Maestro Espadon
   ui/          HUD, dialogues, panels, title and menu screens
@@ -153,7 +154,7 @@ Independent of `?debug`, `?seed=123` sets the random seed of a game started with
 
 ## Credits and licences
 
-Everything in this repository except the third-party parts listed below is © 2026 Tomas Prerovsky and released under the [MIT License](LICENSE). That covers the code, the story and dialogue texts, and everything generated in code: Poly, Pi, Ip, Grandpa Tortuga, Egon, Madame Oktavia, Captain Minusbeard, Penny Pelican, Maestro Espadon, the islands, the harbour town, water, music and sound effects.
+Everything in this repository except the third-party parts listed below is © 2026 Tomas Prerovsky and released under the [MIT License](LICENSE). That covers the code, the story and dialogue texts, and everything generated in code: Poly, Pi, Ip, Grandpa Tortuga, Egon, Madame Oktavia, Captain Minusbeard, Penny Pelican, Maestro Espadon, the islands, the harbour town, the animals, water, music and sound effects.
 
 Third-party parts keep their own licences:
 

@@ -66,6 +66,10 @@ export class Game {
     this.player = new Player(this.poly, this.world);
     this.pi = new Parrot(this.scene);
     this.scene.add(this.pi.root);
+    const life = this.world.life;
+    life.camera = this.cam.camera;
+    life.poly = this.player.pos;
+    life.birds = [this.world.hafen.ip.root, this.pi.root];
 
     this.marker = new THREE.Mesh(
       new THREE.RingGeometry(0.32, 0.46, 24).rotateX(-Math.PI / 2),
@@ -273,6 +277,7 @@ export class Game {
     for (const f of this.updaters) f(dt, this.time);
     this.cam.update(dt);
     const focus = this.mode === 'title' ? this.titleOrbit.focus : this.player.pos;
+    this.world.life.calm = this.mode === 'busy';
     this.world.update(dt, this.time, focus, this.cam.camera.position, this.mode !== 'title' && !this.cam.framed);
     this.hotspots.update(this.time);
 
